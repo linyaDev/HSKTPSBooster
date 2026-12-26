@@ -30,22 +30,9 @@ Everything can be switched on and off in the mod settings.
 			<steamWorkshopUrl>steam://url/CommunityFilePage/2009463077</steamWorkshopUrl>
 			<downloadUrl>https://github.com/pardeike/HarmonyRimWorld/releases/latest</downloadUrl>
 		</li>
-		<li>
-			<packageId>Taranchuk.PerformanceOptimizer</packageId>
-			<displayName>Performance Optimizer</displayName>
-			<steamWorkshopUrl>steam://url/CommunityFilePage/2664723367</steamWorkshopUrl>
-		</li>
-		<li>
-			<packageId>vr.missilegirl</packageId>
-			<displayName>Missile Girl - Performance Mod</displayName>
-			<steamWorkshopUrl>steam://url/CommunityFilePage/3712928623</steamWorkshopUrl>
-		</li>
 	</modDependencies>
 	<loadAfter>
 		<li>brrainz.harmony</li>
 		<li>Ludeon.RimWorld</li>
-		<!-- Грузимся последними из перф-модов: наши хуки ложатся поверх их патчей -->
-		<li>Taranchuk.PerformanceOptimizer</li>
-		<li>vr.missilegirl</li>
 	</loadAfter>
 </ModMetaData>
