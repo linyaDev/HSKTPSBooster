@@ -120,7 +120,7 @@
   <HSKTPS.StratumRoof.Desc>While exactly one of the two toggles is on - the roof overlay or "show roof buildings" - Stratum walks every thing of the map and rebuilds the roof building meshes on every frame (~1 ms per frame in a large colony, about +1.5% TPS). On a real toggle Stratum redraws them anyway, now one frame later. Rendering only, the game is not affected. Works only with the Stratum build it was checked against.</HSKTPS.StratumRoof.Desc>
   <HSKTPS.StratumRoof.Unavailable>  Unavailable: {0}</HSKTPS.StratumRoof.Unavailable>
   <HSKTPS.MendingPause.Label>Mend and recycle: pause after a failed search</HSKTPS.MendingPause.Label>
-  <HSKTPS.MendingPause.Desc>MendAndRecycle searches the whole map for something to mend or recycle on every work scan of every crafter, even when there is nothing to do: it lacks the pause that ordinary bills have. The fix adds the vanilla pause: after a failed search the bill is not checked for 500-600 ticks (~9 s). As with ordinary bills, the pause is per bill: if a low-skill pawn could not take an item, a skilled one takes it up to ~9 s later. Not available in Multiplayer. Works only with the Mending.dll build it was checked against.</HSKTPS.MendingPause.Desc>
+  <HSKTPS.MendingPause.Desc>MendAndRecycle searches the whole map for something to mend or recycle on every work scan of every crafter, even when there is nothing to do: it lacks the pause that ordinary bills have. The fix adds the vanilla pause: after a failed search the bill is not checked for 500-600 ticks (~9 s). As with ordinary bills, the pause is per bill: if a low-skill pawn could not take an item, a skilled one takes it up to ~9 s later. Always on in Multiplayer, the same for everyone. Works only with the Mending.dll build it was checked against.</HSKTPS.MendingPause.Desc>
 
   <HSKTPS.Topic.All>All settings</HSKTPS.Topic.All>
   <HSKTPS.Topic.All.Desc>Hover over any setting to see its description here. Everything applies instantly, no restart needed. Other settings (capture length, map colours, speed thresholds) are in config.txt.</HSKTPS.Topic.All.Desc>
@@ -131,7 +131,7 @@
   <HSKTPS.Topic.Risky>Risky</HSKTPS.Topic.Risky>
   <HSKTPS.Topic.Risky.Desc>More TPS, but the game behaves slightly differently: some values update with a delay. Read the description of each. Off by default.</HSKTPS.Topic.Risky.Desc>
   <HSKTPS.Topic.Temporary>Temporary</HSKTPS.Topic.Temporary>
-  <HSKTPS.Topic.Temporary.Desc>Fixes for other mods, checked against one build of each. When that mod is updated, the fix becomes unavailable by itself until it is checked again. Off by default.</HSKTPS.Topic.Temporary.Desc>
+  <HSKTPS.Topic.Temporary.Desc>Fixes for other mods, checked against one build of each. When that mod is updated, the fix becomes unavailable by itself until it is checked again. On by default.</HSKTPS.Topic.Temporary.Desc>
   <HSKTPS.Topic.Interface>Counter and log</HSKTPS.Topic.Interface>
   <HSKTPS.Topic.Interface.Desc>The FPS and TPS counter on screen and how much goes to the console.</HSKTPS.Topic.Interface.Desc>
   <HSKTPS.Topic.Reports>Capture and reports</HSKTPS.Topic.Reports>
@@ -139,5 +139,5 @@
   <HSKTPS.Settings.Reset>Reset settings</HSKTPS.Settings.Reset>
   <HSKTPS.Settings.Reset.Desc>Returns every switch of this window and the interactive map threshold to the defaults. Colours, lists and the rest of config.txt are left as they are.</HSKTPS.Settings.Reset.Desc>
   <HSKTPS.Settings.ResetConfirm>Return every HSK TPS Booster switch to its default?</HSKTPS.Settings.ResetConfirm>
-  <HSKTPS.Settings.LockedInMultiplayer>Not available in Multiplayer: it changes which job is picked, and every player must pick the same.</HSKTPS.Settings.LockedInMultiplayer>
+  <HSKTPS.Settings.LockedInMultiplayer>Fixed at the default in Multiplayer: it changes which job is picked, and every player must pick the same.</HSKTPS.Settings.LockedInMultiplayer>
 </LanguageData>

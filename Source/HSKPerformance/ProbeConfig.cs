@@ -55,8 +55,10 @@ namespace HSKPerformance
         public int FixSurvivalToolVerifyCalls = 1000; // compare cache vs original for the first N serve-eligible calls (0 = trust blindly)
         public bool FixStatCache = false;         // serve the vanilla stat cache for longer than 1 tick for the stats listed below (off by default)
         public int FixStatCacheTicks = 120;       // accepted staleness in ticks for the stat cache
-        public bool FixStratumRoofDirty = false;  // temporary: skip Stratum's per-frame full-map roof building redraw (only for the checked Stratum DLL)
-        public bool FixMendingBillPause = false;  // temporary: vanilla 500-600 tick pause after a failed mend/recycle ingredient search (only for the checked Mending.dll)
+        // Temporary fixes, on by default; they patch only the checked DLL of the other mod. The keys were renamed when the default became
+        // true (fix_stratum_roof_dirty, fix_mending_bill_pause), so a false written by the earlier default is not taken as a choice.
+        public bool FixStratumRoofDirty = true;   // skip Stratum's per-frame full-map roof building redraw
+        public bool FixMendingBillPause = true;   // vanilla 500-600 tick pause after a failed mend/recycle ingredient search
         public string StatCacheStats =            // stats served from the cache; deliberately without MoveSpeed (async pathfinding) and MarketValue (wealth/trade)
             "ComfyTemperatureMin,ComfyTemperatureMax,MentalBreakThreshold,MaxNutrition,PsychicSensitivity,PsychicSensitivityOffset,MeditationFocusGain,WorkSpeedGlobal,ResearchSpeed,SmeltingSpeed,WorkSpeedGlobalOffsetMech,CarryBulk,CarryWeight,"
             + "DeepDrillingSpeed,GeneralLaborSpeed,WorkTableWorkSpeedFactor,CookSpeed,PlantWorkSpeed,ConstructionSpeed,MiningYield,VacuumResistance,EnergyShieldRechargeRate";
@@ -133,8 +135,8 @@ namespace HSKPerformance
                     "fix_survival_tool_verify_calls=" + FixSurvivalToolVerifyCalls.ToString(CultureInfo.InvariantCulture) + "\n" +
                     "fix_stat_cache=" + B(FixStatCache) + "\n" +
                     "fix_stat_cache_ticks=" + FixStatCacheTicks.ToString(CultureInfo.InvariantCulture) + "\n" +
-                    "fix_stratum_roof_dirty=" + B(FixStratumRoofDirty) + "\n" +
-                    "fix_mending_bill_pause=" + B(FixMendingBillPause) + "\n" +
+                    "fix_stratum_roof_redraw=" + B(FixStratumRoofDirty) + "\n" +
+                    "fix_mending_search_pause=" + B(FixMendingBillPause) + "\n" +
                     "stat_cache_stats=" + StatCacheStats + "\n" +
                     "marker_colonist=" + MarkerColonist + "\n" +
                     "marker_predator=" + MarkerPredator + "\n" +
@@ -271,8 +273,8 @@ namespace HSKPerformance
                         case "fix_survival_tool_verify_calls": if (int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out n) && n >= 0) c.FixSurvivalToolVerifyCalls = n; break;
                         case "fix_stat_cache": case "fix_comfy_temp_cache": if (bool.TryParse(v, out b)) c.FixStatCache = b; break;
                         case "fix_stat_cache_ticks": case "fix_comfy_temp_cache_ticks": if (int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out n) && n >= 2) c.FixStatCacheTicks = n; break;
-                        case "fix_stratum_roof_dirty": if (bool.TryParse(v, out b)) c.FixStratumRoofDirty = b; break;
-                        case "fix_mending_bill_pause": if (bool.TryParse(v, out b)) c.FixMendingBillPause = b; break;
+                        case "fix_stratum_roof_redraw": if (bool.TryParse(v, out b)) c.FixStratumRoofDirty = b; break;
+                        case "fix_mending_search_pause": if (bool.TryParse(v, out b)) c.FixMendingBillPause = b; break;
                         case "stat_cache_stats": if (v.Length > 0) c.StatCacheStats = v; break;
                         case "marker_colonist": c.MarkerColonist = v; break;
                         case "marker_predator": c.MarkerPredator = v; break;

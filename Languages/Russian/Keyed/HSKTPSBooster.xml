@@ -120,7 +120,7 @@
   <HSKTPS.StratumRoof.Desc>Когда включён ровно один из двух переключателей - слой крыш или «показывать постройки на крыше», Stratum каждый кадр обходит все вещи карты и заново строит сетку построек на крыше (~1 мс за кадр на большой колонии, около +1.5% TPS). При настоящем переключении эту перерисовку и так делает сам Stratum, теперь на кадр позже. Только отрисовка, на игру не влияет. Работает лишь с той сборкой Stratum, с которой проверено.</HSKTPS.StratumRoof.Desc>
   <HSKTPS.StratumRoof.Unavailable>  Недоступно: {0}</HSKTPS.StratumRoof.Unavailable>
   <HSKTPS.MendingPause.Label>Починка и переработка: пауза после неудачного поиска</HSKTPS.MendingPause.Label>
-  <HSKTPS.MendingPause.Desc>MendAndRecycle ищет вещь для починки или переработки по всей карте при каждом поиске работы каждым ремесленником, даже если чинить нечего: у него нет паузы, которая есть у обычных заказов. Фикс добавляет обычную паузу: после неудачного поиска заказ не проверяется 500-600 тиков (~9 с). Как и у обычных заказов, пауза общая на заказ: если вещь не смог взять пешка с низким навыком, умелая возьмёт её на ~9 с позже. В Multiplayer недоступно. Работает лишь с той сборкой Mending.dll, с которой проверено.</HSKTPS.MendingPause.Desc>
+  <HSKTPS.MendingPause.Desc>MendAndRecycle ищет вещь для починки или переработки по всей карте при каждом поиске работы каждым ремесленником, даже если чинить нечего: у него нет паузы, которая есть у обычных заказов. Фикс добавляет обычную паузу: после неудачного поиска заказ не проверяется 500-600 тиков (~9 с). Как и у обычных заказов, пауза общая на заказ: если вещь не смог взять пешка с низким навыком, умелая возьмёт её на ~9 с позже. В Multiplayer всегда включено, у всех одинаково. Работает лишь с той сборкой Mending.dll, с которой проверено.</HSKTPS.MendingPause.Desc>
 
   <HSKTPS.Topic.All>Все настройки</HSKTPS.Topic.All>
   <HSKTPS.Topic.All.Desc>Наведите курсор на любую настройку, и здесь появится её описание. Всё действует сразу, перезапуск не нужен. Остальные параметры (длительность записи, цвета карты, пороги скорости) лежат в config.txt.</HSKTPS.Topic.All.Desc>
@@ -131,7 +131,7 @@
   <HSKTPS.Topic.Risky>Рискованные</HSKTPS.Topic.Risky>
   <HSKTPS.Topic.Risky.Desc>Дают больше TPS, но слегка меняют поведение игры: значения могут обновляться с задержкой. Прочитайте описание каждого. По умолчанию выключены.</HSKTPS.Topic.Risky.Desc>
   <HSKTPS.Topic.Temporary>Временные</HSKTPS.Topic.Temporary>
-  <HSKTPS.Topic.Temporary.Desc>Исправления чужих модов, проверенные на одной их сборке. Когда мод обновится, исправление само станет недоступным, пока его не проверят заново. По умолчанию выключены.</HSKTPS.Topic.Temporary.Desc>
+  <HSKTPS.Topic.Temporary.Desc>Исправления чужих модов, проверенные на одной их сборке. Когда мод обновится, исправление само станет недоступным, пока его не проверят заново. По умолчанию включены.</HSKTPS.Topic.Temporary.Desc>
   <HSKTPS.Topic.Interface>Счётчик и лог</HSKTPS.Topic.Interface>
   <HSKTPS.Topic.Interface.Desc>Счётчик FPS и TPS на экране и подробность сообщений в консоли.</HSKTPS.Topic.Interface.Desc>
   <HSKTPS.Topic.Reports>Запись и отчёты</HSKTPS.Topic.Reports>
@@ -139,5 +139,5 @@
   <HSKTPS.Settings.Reset>Сбросить настройки</HSKTPS.Settings.Reset>
   <HSKTPS.Settings.Reset.Desc>Возвращает все переключатели этого окна и порог интерактивной карты к значениям по умолчанию. Цвета, списки и прочее из config.txt не трогает.</HSKTPS.Settings.Reset.Desc>
   <HSKTPS.Settings.ResetConfirm>Вернуть все переключатели HSK TPS Booster к значениям по умолчанию?</HSKTPS.Settings.ResetConfirm>
-  <HSKTPS.Settings.LockedInMultiplayer>Недоступно в Multiplayer: меняет выбор работы, а у всех игроков он должен совпадать.</HSKTPS.Settings.LockedInMultiplayer>
+  <HSKTPS.Settings.LockedInMultiplayer>В Multiplayer не меняется и стоит как по умолчанию: меняет выбор работы, а у всех игроков он должен совпадать.</HSKTPS.Settings.LockedInMultiplayer>
 </LanguageData>

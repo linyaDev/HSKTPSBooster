@@ -32,7 +32,7 @@ namespace HSKPerformance
         const string FileName = "SolarWeb.Stratum.dll";
 
         public static bool Installed;
-        public static bool Enabled;          // off by default (set from config)
+        public static bool Enabled;          // set from config (on by default)
         /// <summary>Why it is not installed, for the settings window; null when installed.</summary>
         public static string NotInstalledReason = "not checked yet";
         static MethodInfo original;

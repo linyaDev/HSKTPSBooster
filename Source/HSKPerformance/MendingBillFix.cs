@@ -19,7 +19,7 @@ namespace HSKPerformance
     /// Side effect, the same as vanilla bills: the pause is per bill, not per pawn, so with progressive mending a low-skill
     /// pawn's failed search also delays a high-skill pawn by up to ~10 s.
     ///
-    /// Changes which job is picked and when, so it is locked off in Multiplayer (MultiplayerPolicy).
+    /// Changes which job is picked and when, so in Multiplayer it is pinned to the default (MultiplayerPolicy): every side the same.
     /// Temporary: only for the checked Mending.dll (SHA-256 below).
     /// </summary>
     static class MendingBillFix
@@ -30,7 +30,7 @@ namespace HSKPerformance
         static readonly IntRange ReCheckFailedBillTicksRange = new IntRange(500, 600);   // vanilla WorkGiver_DoBill
 
         public static bool Installed;
-        public static bool Enabled;          // off by default (set from config)
+        public static bool Enabled;          // set from config (on by default)
         public static string NotInstalledReason = "not checked yet";
         static long skipped, searched, paused;
 
