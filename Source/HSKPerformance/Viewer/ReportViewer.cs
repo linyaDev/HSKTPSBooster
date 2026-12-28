@@ -174,6 +174,7 @@ namespace HSKPerformance
 
         ReportData data;
         List<string> reports;
+        readonly Dictionary<string, int> modHeat = new Dictionary<string, int>();
         Tab tab = Tab.Mods;
         Vector2 overviewScroll, modsScroll;
         readonly TreeView methodsTree = new TreeView(true);
@@ -202,6 +203,14 @@ namespace HSKPerformance
         {
             data = ReportData.Load(dir);
             methodsTree.SetRows(data.Methods);
+            // the Mods tab colours a mod by its most expensive method, as the method tree does
+            modHeat.Clear();
+            foreach (var m in data.Methods)
+            {
+                int h = m.Ms > 6.0 ? 2 : m.Ms > 3.0 ? 1 : 0;
+                int was;
+                if (h > 0 && (!modHeat.TryGetValue(m.Mod ?? "", out was) || was < h)) modHeat[m.Mod ?? ""] = h;
+            }
             defsTree.SetRows(data.Defs);
             overviewScroll = modsScroll = Vector2.zero;
             reports = ReportData.ListReports();
@@ -235,12 +244,11 @@ namespace HSKPerformance
                     GUI.color = Ink;
                     y += 24f;
                 }
-                Text.Font = GameFont.Tiny;
-                GUI.color = CSoft;
-                Widgets.Label(new Rect(inRect.x, y, inRect.width, 20f), HeaderLine());
-                GUI.color = Ink;
-                Text.Font = GameFont.Small;
-                y += 24f;
+                // the recording's headline in the normal font and ink, like the rest of the window (it was tiny gray)
+                Text.Anchor = TextAnchor.MiddleLeft;
+                Widgets.Label(new Rect(inRect.x, y, inRect.width, 26f), HeaderLine().CapitalizeFirst());
+                Text.Anchor = TextAnchor.UpperLeft;
+                y += 30f;
 
                 var tabs = new[] { (Tab.Mods, "HSKTPS.Viewer.Tab.Mods"), (Tab.Methods, "HSKTPS.Viewer.Tab.Methods"), (Tab.Defs, "HSKTPS.Viewer.Tab.Defs"), (Tab.Overview, "HSKTPS.Viewer.Tab.Overview") };
                 float tabW = Math.Min(200f, inRect.width / tabs.Length);
@@ -702,13 +710,19 @@ namespace HSKPerformance
                 Widgets.Label(new Rect(row.x + 4f, row.y, nameW - 8f, rowH), m.Mod.Truncate(nameW - 8f));
                 var bar = new Rect(row.x + nameW, row.y + 8f, barW, rowH - 16f);
                 float bx = bar.x;
-                foreach (var part in new[] { (m.Tick, CTick), (m.Update, CUpdate), (m.Gui, CGui), (m.Harmony, CHarmony) })
-                {
-                    float pw = (float)(part.Item1 / max) * bar.width;
-                    if (pw <= 0f) continue;
-                    Widgets.DrawBoxSolid(new Rect(bx, bar.y, pw, bar.height), part.Item2);
-                    bx += pw;
-                }
+                int heat;
+                modHeat.TryGetValue(m.Mod ?? "", out heat);
+                if (heat > 0)
+                    // a method over 3 / 6 ms/s: the whole bar in the warning colour (the split by category is in the tooltip)
+                    Widgets.DrawBoxSolid(new Rect(bx, bar.y, (float)(m.Total / max) * bar.width, bar.height), heat == 2 ? CAwful : CWarn);
+                else
+                    foreach (var part in new[] { (m.Tick, CTick), (m.Update, CUpdate), (m.Gui, CGui), (m.Harmony, CHarmony) })
+                    {
+                        float pw = (float)(part.Item1 / max) * bar.width;
+                        if (pw <= 0f) continue;
+                        Widgets.DrawBoxSolid(new Rect(bx, bar.y, pw, bar.height), part.Item2);
+                        bx += pw;
+                    }
                 Text.Anchor = TextAnchor.MiddleRight;
                 float nx = bar.xMax + 8f;
                 GUI.color = Color.white;

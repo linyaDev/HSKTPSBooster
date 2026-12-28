@@ -164,7 +164,7 @@ TEMPLATE = r"""<!doctype html><html lang="ru"><head><meta charset="utf-8">
   .btn[aria-selected="true"]{background:var(--sel);color:var(--white)}
   .label{height:30px;display:flex;align-items:center;padding:0 14px;border:1px solid var(--outline);background:var(--btn);min-width:300px;justify-content:center}
   .tiny{font-size:12px;color:var(--soft)}
-  .head{margin:6px 0 8px}
+  .head{margin:8px 0 8px;font-size:14px;color:var(--ink)}
   .tabs{display:flex;gap:4px;flex-wrap:wrap}
   .tabs .btn{width:196px;height:30px}
   .body{border:1px solid var(--outline);margin-top:4px;padding:10px;min-height:600px}
@@ -215,7 +215,7 @@ TEMPLATE = r"""<!doctype html><html lang="ru"><head><meta charset="utf-8">
     <div class="label" id="label"></div>
     <span class="tiny">Ctrl+F9 - новая запись, Ctrl+F11 - открыть/закрыть это окно в игре</span>
   </div>
-  <div class="tiny head" id="headline"></div>
+  <div class="head" id="headline"></div>
   <div class="tabs" role="tablist">
     <button class="btn" role="tab" data-tab="mods">Моды</button>
     <button class="btn" role="tab" data-tab="methods">Методы</button>
@@ -257,7 +257,7 @@ document.getElementById("label").textContent = D.label;
   if(!isNaN(cap)) p.push(`запись ${F(cap,1)} с, ${F(num("frames"),0)} кадров, ${F(num("ticks"),0)} тиков`);
   if(D.timeline.length){ const c={}; for(const s of D.timeline) c[s[12]]=(c[s[12]]||0)+1; p.push("скорость "+Object.keys(c).sort((a,b)=>c[b]-c[a])[0]); }
   if(S.stop_reason) p.push("остановлено: "+S.stop_reason);
-  document.getElementById("headline").textContent = p.join("   ·   "); })();
+  const t=p.join("   ·   "); document.getElementById("headline").textContent = t.charAt(0).toUpperCase()+t.slice(1); })();
 
 // ---------- tabs
 let tab = "mods";
@@ -269,16 +269,19 @@ const legend = items => `<div class="legend">${items.map(([c,l])=>`<span><i styl
 const hint = t => `<div class="hint" data-tip="${esc(t)}">${esc(t)}</div>`;
 
 // ---------- mods
+const modHeat = {};
+for(const r of D.methods){ const h=r[6]>6?2:r[6]>3?1:0; if(h>(modHeat[r[1]]||0)) modHeat[r[1]]=h; }
 function drawMods(){
   const rows = D.mods.filter(m=>m[2]>0.0005||m[9]>0.0005);
   let max = Math.max(1e-9, ...rows.map(m=>m[2]));
   let h = legend([[C.Tick,CATLABEL.Tick],[C.Update,CATLABEL.Update],[C.GUI,CATLABEL.GUI],[C.Harmony,CATLABEL.Harmony]]);
-  h += hint('Собственное время кода каждого мода в мс за секунду реального времени (1000 = вся секунда). "Контент" - время, потраченное на вещи и болезни из этого мода (пересекается с остальным, не складывать). Клик по моду - его методы.');
+  h += hint('Собственное время кода каждого мода в мс за секунду реального времени (1000 = вся секунда). "Контент" - время, потраченное на вещи и болезни из этого мода (пересекается с остальным, не складывать). Клик по моду - его методы. Полоска жёлтая, если у мода есть метод дороже 3 мс/с, красная - дороже 6.');
   if(!rows.length){ body.innerHTML = h + `<div class="empty">В этом отчёте нет таких данных.</div>`; return; }
   h += `<div class="scroll"><table class="t"><thead><tr><th class="l" style="width:26%">&nbsp;</th><th style="width:44%">&nbsp;</th><th style="width:10%">мс/с</th><th style="width:10%">контент</th><th style="width:10%">худший, мс</th></tr></thead><tbody>`;
   for(const m of rows){
     const [mod,top,total,tk,up,gu,ha,cs,worst,content] = m;
-    const parts = [[tk,C.Tick],[up,C.Update],[gu,C.GUI],[ha,C.Harmony]].filter(p=>p[0]>0).map(p=>`<i style="width:${p[0]/max*100}%;background:${p[1]}"></i>`).join("");
+    const heat = modHeat[mod]||0;   // a method over 3 / 6 ms/s: the whole bar in the warning colour
+    const parts = heat ? `<i style="width:${total/max*100}%;background:${heat===2?"var(--awful)":"var(--warn)"}"></i>` : [[tk,C.Tick],[up,C.Update],[gu,C.GUI],[ha,C.Harmony]].filter(p=>p[0]>0).map(p=>`<i style="width:${p[0]/max*100}%;background:${p[1]}"></i>`).join("");
     const t = `${mod}\n\nВсего: ${F(total,2)} мс/с\nТик: ${F(tk,2)}, кадр: ${F(up,2)}, интерфейс: ${F(gu,2)}, Harmony: ${F(ha,2)}\nВызовов в секунду: ${F(cs,0)}\nХудший вызов: ${F(worst,2)} мс\nКонтент (вещи этого мода): ${F(content,2)} мс/с\nСамый дорогой метод: ${top}\n\nКлик - показать методы мода.`;
     h += `<tr class="r" data-mod="${esc(mod)}" data-tip="${esc(t)}"><td class="name">${esc(mod)}</td><td><div class="bar">${parts}</div></td><td class="ms">${F(total,2)}</td><td>${content>0?F(content,2):""}</td><td>${F(worst,2)}</td></tr>`;
   }

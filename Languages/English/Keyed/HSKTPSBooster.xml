@@ -102,7 +102,7 @@
   <HSKTPS.Viewer.Col.Worst>worst, ms</HSKTPS.Viewer.Col.Worst>
   <HSKTPS.Viewer.Col.Content>content</HSKTPS.Viewer.Col.Content>
 
-  <HSKTPS.Viewer.Mods.Hint>Each mod's own code time in ms per real second (1000 = the whole second). "Content" is the time spent on things and hediffs from that mod (it overlaps with the rest, do not add them up). Click a mod to see its methods.</HSKTPS.Viewer.Mods.Hint>
+  <HSKTPS.Viewer.Mods.Hint>Each mod's own code time in ms per real second (1000 = the whole second). "Content" is the time spent on things and hediffs from that mod (it overlaps with the rest, do not add them up). Click a mod to see its methods. The bar is yellow when the mod has a method over 3 ms/s, red over 6.</HSKTPS.Viewer.Mods.Hint>
   <HSKTPS.Viewer.Mods.Tip>{0}\n\nTotal: {1} ms/s\nTick: {2}, frame: {3}, interface: {4}, Harmony: {5}\nCalls per second: {6}\nWorst call: {7} ms\nContent (this mod's things): {8} ms/s\nMost expensive method: {9}\n\nClick to show the mod's methods.</HSKTPS.Viewer.Mods.Tip>
 
   <HSKTPS.Viewer.Search>Search: method, mod, type, def...</HSKTPS.Viewer.Search>
