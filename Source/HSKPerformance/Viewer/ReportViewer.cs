@@ -108,7 +108,7 @@ namespace HSKPerformance
 
         ReportData data;
         List<string> reports;
-        Tab tab = Tab.Overview;
+        Tab tab = Tab.Mods;
         Vector2 overviewScroll, modsScroll;
         readonly TreeView methodsTree = new TreeView(true);
         readonly TreeView defsTree = new TreeView(false);
@@ -175,10 +175,10 @@ namespace HSKPerformance
 
                 var tabs = new List<TabRecord>
                 {
-                    new TabRecord("HSKTPS.Viewer.Tab.Overview".Translate(), () => tab = Tab.Overview, tab == Tab.Overview),
                     new TabRecord("HSKTPS.Viewer.Tab.Mods".Translate(), () => tab = Tab.Mods, tab == Tab.Mods),
                     new TabRecord("HSKTPS.Viewer.Tab.Methods".Translate(), () => tab = Tab.Methods, tab == Tab.Methods),
                     new TabRecord("HSKTPS.Viewer.Tab.Defs".Translate(), () => tab = Tab.Defs, tab == Tab.Defs),
+                    new TabRecord("HSKTPS.Viewer.Tab.Overview".Translate(), () => tab = Tab.Overview, tab == Tab.Overview),
                 };
                 var body = new Rect(inRect.x, y, inRect.width, inRect.yMax - y);
                 Widgets.DrawMenuSection(body);

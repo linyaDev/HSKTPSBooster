@@ -91,7 +91,7 @@ def read_defs(path):
 
 
 def read_meta(report_md):
-    meta = {"capture": "", "fpstps": "", "speed": "", "recorded": ""}
+    meta = {"capture": "", "fpstps": "", "speed": "", "recorded": "", "version": ""}
     if not report_md:
         return meta
     try:
@@ -101,6 +101,9 @@ def read_meta(report_md):
     m = re.search(r"Recorded ([0-9: \-]+),", text)
     if m:
         meta["recorded"] = m.group(1).strip()
+    m = re.search(r"Game version:\s*([^\r\n]+)", text)
+    if m:
+        meta["version"] = m.group(1).strip()
     m = re.search(r"Capture:\s*\*\*([^*]+)\*\*.*?,\s*([0-9]+)\s*frames,\s*([0-9]+)\s*ticks", text)
     if m:
         meta["capture"] = "%s · %s кадров · %s тиков" % (m.group(1).strip(), m.group(2), m.group(3))
@@ -229,7 +232,7 @@ const fmt = (v,d=2)=> (v||0).toLocaleString("ru-RU",{minimumFractionDigits:d,max
 const fmt0 = v=> Math.round(v||0).toLocaleString("ru-RU");
 const CATORDER = ["Tick","Update","GUI","Harmony"];
 
-const eb = [D.meta&&D.meta.speed, D.meta&&D.meta.capture, D.meta&&D.meta.fpstps].filter(Boolean).join(" · ");
+const eb = [D.meta&&D.meta.version&&("RimWorld "+D.meta.version), D.meta&&D.meta.speed, D.meta&&D.meta.capture, D.meta&&D.meta.fpstps].filter(Boolean).join(" · ");
 if(eb) document.getElementById("eyebrow").textContent = "HSK TPS Booster · " + eb;
 
 let view = "methods", sortKey = "ms", query = "";
