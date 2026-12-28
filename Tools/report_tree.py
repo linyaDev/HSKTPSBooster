@@ -185,9 +185,10 @@ TEMPLATE = r"""<!doctype html><html lang="ru"><head><meta charset="utf-8">
   .t tbody tr.r{cursor:pointer}
   .t tr.cat td{border-top:1px solid var(--divider)}
   .t tbody tr.cat:first-child td{border-top:0}
-  .t tr.cat td.name{color:var(--white);position:relative}
+  .t tr.r td.name{color:#ebebeb}
+  .t tr.open td.name{font-weight:700}
+  .t tr.cat td.name{position:relative}
   .t tr.cat td.name::before{content:"";position:absolute;left:0;top:4px;bottom:4px;width:3px;background:var(--c)}
-  .t tr.lv2 td.name{color:#ccc}
   .tw{display:inline-block;width:16px;color:var(--soft);font-size:11px}
   .bar{height:12px;display:flex}
   .bar i{display:block;height:100%}
@@ -321,7 +322,7 @@ class Tree{
       const fill = Math.min(1, n.ms/this.max[n.lv])*100;
       const lab = n.label + (n.kids?`  (${n.n})`:"");
       const t = n.leaf ? this.leafTip(n.leaf) : `${n.label}\n\nмс/с: ${F(n.ms,3)}\nвызовов/с: ${F(n.cs,0)}\nхудший, мс: ${F(n.w,3)}`;
-      h += `<tr class="r ${n.lv===0?"cat":"lv"+n.lv}" data-i="${i}" data-tip="${esc(t)}" style="--c:${color}">
+      h += `<tr class="r ${n.lv===0?"cat":"lv"+n.lv}${n.kids&&this.isOpen(n.key)?" open":""}" data-i="${i}" data-tip="${esc(t)}" style="--c:${color}">
         <td class="name" style="padding-left:${4+n.lv*18}px"><span class="tw">${n.kids?(this.isOpen(n.key)?"▼":"▶"):""}</span>${esc(lab)}</td>
         <td><div class="bar"><i style="width:${fill}%;background:${color}"></i></div></td>
         <td class="ms">${F(n.ms, n.ms>=10?1:2)}</td><td>${this.total>0?F(n.ms/this.total*100,1)+"%":""}</td>

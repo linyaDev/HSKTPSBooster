@@ -80,6 +80,7 @@ namespace HSKPerformance
         static readonly Color CGrid = new Color(1f, 1f, 1f, 0.07f);
         static readonly Color CSoft = new Color(0.68f, 0.70f, 0.72f);     // secondary text: axes, legends, dimmed columns
         static readonly Color Ink = new Color(0.85f, 0.85f, 0.85f);
+        static readonly Color NameInk = new Color(0.92f, 0.92f, 0.92f);   // names in the trees, all levels
         // Surfaces are light overlays on the window background: stacking black layers made the tabs dark and tiring to read.
         static readonly Color PanelBg = new Color(1f, 1f, 1f, 0.05f);     // tiles, table headers, category rows
         // The window's own background follows the UI theme (blue with some themes), so the content gets its own neutral graphite:
@@ -938,8 +939,11 @@ namespace HSKPerformance
                     }
                     if (n.Level == 0) Widgets.DrawBoxSolid(new Rect(0f, row.y + 4f, 3f, rowH - 8f), methods ? CatColor(n.Cat) : CDef);
                     string label = n.Label + (n.Kids != null ? "  (" + n.Count + ")" : "");
-                    GUI.color = n.Level == 0 ? Color.white : n.Level == 1 ? Ink : new Color(0.80f, 0.80f, 0.80f);
-                    Widgets.Label(new Rect(indent + 16f, row.y, nameW - indent - 16f, rowH), label.Truncate(nameW - indent - 18f));
+                    // one colour for every level; an opened category or mod is bold, so the group heads stand out from their rows
+                    GUI.color = NameInk;
+                    bool bold = n.Kids != null && IsOpen(n.Key, query.Trim().Length > 0);
+                    string shown = label.Truncate(nameW - indent - (bold ? 30f : 18f));   // bold is wider than Truncate measures
+                    Widgets.Label(new Rect(indent + 16f, row.y, nameW - indent - 16f, rowH), bold ? "<b>" + shown + "</b>" : shown);
                     GUI.color = Ink;
 
                     var bar = new Rect(nameW, row.y + 8f, barW, rowH - 16f);
