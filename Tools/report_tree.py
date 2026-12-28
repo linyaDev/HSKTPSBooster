@@ -1,19 +1,17 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-report_tree.py — build a self-contained, interactive HTML tree from an HSK TPS Booster
-profiler dump.
+report_tree.py — build one self-contained HTML page from an HSK TPS Booster profiler dump,
+laid out like the in-game report viewer (Ctrl+F11, Source/HSKPerformance/Viewer/):
 
-The profiler (Ctrl+F9) writes report-<timestamp>/ folders with report.md,
-methods.csv and defs.csv. This tool turns them into one static HTML page with two views:
+  * Моды         — cost per mod, stacked by category (mods.csv).
+  * Методы       — Category -> Mod -> Method tree (methods.csv).
+  * Вещи (дефы)  — Kind -> Mod -> Def tree (defs.csv).
+  * Обзор        — headline tiles, frame budget, frame / TPS / load charts, start state
+                   (summary.txt, timeline.csv, frames.csv; report.md for older dumps).
 
-  * "По методам"  — collapsible Category -> Mod -> Method tree (methods.csv).
-  * "По вещам"    — collapsible Kind -> Mod -> Def tree (defs.csv): where the tick time
-                    went by content (what a dispatcher like ThingWithComps.Tick ran for).
-
-Note: the profiler stores EXCLUSIVE time per method and per-def attribution, but not the
-call graph (who called whom), so true "methods called inside X" nesting is not in the data.
-The "По вещам" view is the meaningful "what is inside the tick" answer.
+Same colours, columns, number formats and texts as the in-game window, so a dump sent as a file
+reads the same as on the author's screen. Any missing CSV just leaves its tab empty.
 
 No internet, no dependencies beyond the Python standard library.
 
@@ -29,19 +27,6 @@ import re
 import sys
 
 
-def find_inputs(arg):
-    """Return (methods_csv, defs_csv_or_None, report_md_or_None, dump_dir)."""
-    if os.path.isdir(arg):
-        d = arg
-        mc = os.path.join(d, "methods.csv")
-    else:
-        mc = arg
-        d = os.path.dirname(os.path.abspath(arg))
-    dc = os.path.join(d, "defs.csv")
-    rm = os.path.join(d, "report.md")
-    return mc, (dc if os.path.isfile(dc) else None), (rm if os.path.isfile(rm) else None), d
-
-
 def _num(r, key):
     try:
         return float(r.get(key) or 0)
@@ -49,279 +34,397 @@ def _num(r, key):
         return 0.0
 
 
-def read_methods(path):
-    rows = []
-    with io.open(path, encoding="utf-8") as f:
-        for r in csv.DictReader(f):
-            cat = (r.get("category") or "?").strip()
-            if cat == "Calibration":
-                continue
-            rows.append({
-                "c": cat,
-                "m": (r.get("mod") or "?").strip(),
-                "f": (r.get("family") or "").strip(),
-                "n": (r.get("method") or "?").strip(),
-                "e": (r.get("extra") or "").strip(),
-                "ms": round(_num(r, "excl_ms_s"), 3),
-                "cs": round(_num(r, "calls_s"), 1),
-                "us": round(_num(r, "avg_excl_us_per_call"), 3),
-                "w": round(_num(r, "worst_excl_ms"), 3),
-            })
-    return rows
-
-
-def read_defs(path):
-    if not path:
+def _csv(path):
+    if not os.path.isfile(path):
         return []
-    rows = []
-    with io.open(path, encoding="utf-8") as f:
-        for r in csv.DictReader(f):
-            rows.append({
-                "c": (r.get("kind") or "?").strip(),       # top level = kind
-                "m": (r.get("from_mod") or "?").strip(),    # mid level = mod
-                "n": (r.get("def_name") or "?").strip(),    # leaf = def
-                "f": "",
-                "e": "",
-                "ms": round(_num(r, "ms_s"), 3),
-                "cs": round(_num(r, "calls_s"), 1),
-                "us": round(_num(r, "avg_us_per_call"), 3),
-                "w": round(_num(r, "worst_ms"), 3),
-            })
-    return rows
+    with io.open(path, encoding="utf-8-sig", newline="") as f:
+        return [{(k or "").strip(): (v or "").strip() for k, v in r.items()} for r in csv.DictReader(f)]
 
 
-def read_meta(report_md):
-    meta = {"capture": "", "fpstps": "", "speed": "", "recorded": "", "version": ""}
-    if not report_md:
-        return meta
-    try:
-        text = io.open(report_md, encoding="utf-8").read()
-    except OSError:
-        return meta
-    m = re.search(r"Recorded ([0-9: \-]+),", text)
+def read_methods(d):
+    out = []
+    for r in _csv(os.path.join(d, "methods.csv")):
+        if r.get("category") == "Calibration":
+            continue
+        out.append([r.get("category", "?"), r.get("mod", "?"), r.get("method", "?"), r.get("family", ""), r.get("extra", ""),
+                    r.get("type", ""), round(_num(r, "excl_ms_s"), 4), round(_num(r, "calls_s"), 1),
+                    round(_num(r, "avg_excl_us_per_call"), 3), round(_num(r, "worst_excl_ms"), 3)])
+    return out
+
+
+def read_defs(d):
+    return [[r.get("kind", "?"), r.get("from_mod", "?"), r.get("def_name", "?"), "", "", "",
+             round(_num(r, "ms_s"), 4), round(_num(r, "calls_s"), 1), round(_num(r, "avg_us_per_call"), 3), round(_num(r, "worst_ms"), 3)]
+            for r in _csv(os.path.join(d, "defs.csv"))]
+
+
+def read_mods(d):
+    return [[r.get("mod", "?"), r.get("biggest_hook", ""), round(_num(r, "total_ms_s"), 4), round(_num(r, "tick_ms_s"), 4),
+             round(_num(r, "update_ms_s"), 4), round(_num(r, "gui_ms_s"), 4), round(_num(r, "harmony_ms_s"), 4),
+             round(_num(r, "calls_s"), 1), round(_num(r, "worst_call_ms"), 3), round(_num(r, "content_ms_s"), 4)]
+            for r in _csv(os.path.join(d, "mods.csv"))]
+
+
+def read_timeline(d):
+    return [[_num(r, "t_s"), int(_num(r, "ticks")), int(_num(r, "frames")), _num(r, "avg_frame_ms"), _num(r, "max_frame_ms"),
+             _num(r, "tick_ms"), _num(r, "update_ms"), _num(r, "gui_ms"), int(_num(r, "gc0")), int(_num(r, "gc1")),
+             int(_num(r, "gc2")), _num(r, "heap_mb"), r.get("speed", "")]
+            for r in _csv(os.path.join(d, "timeline.csv"))]
+
+
+def read_frames(d):
+    rows = _csv(os.path.join(d, "frames.csv"))
+    return [round(_num(r, "t_s"), 3) for r in rows], [round(_num(r, "frame_ms"), 2) for r in rows]
+
+
+def read_summary(d):
+    """summary.txt (key=value), or the headline numbers picked out of report.md for older dumps — as ReportData.ReadSummary."""
+    s, ctx = {}, []
+    p = os.path.join(d, "summary.txt")
+    if os.path.isfile(p):
+        for line in io.open(p, encoding="utf-8-sig"):
+            line = line.rstrip("\r\n")
+            k, eq, v = line.partition("=")
+            if not eq or not k:
+                continue
+            if k == "context":
+                ctx.append(v)
+            else:
+                s[k] = v
+        return s, ctx
+    p = os.path.join(d, "report.md")
+    if not os.path.isfile(p):
+        return s, ctx
+    t = io.open(p, encoding="utf-8-sig").read()
+
+    def grab(rx, *keys):
+        m = re.search(rx, t)
+        if m:
+            for i, k in enumerate(keys):
+                s[k] = m.group(i + 1).strip()
+    grab(r"Recorded ([0-9: \-]+), stopped by: ([^\n]*?)\.\s*\n", "recorded", "stop_reason")
+    grab(r"Capture: \*\*([0-9.]+) s\*\*.*?, ([0-9]+) frames, ([0-9]+) ticks", "capture_s", "frames", "ticks")
+    grab(r"FPS avg ([0-9.]+)\*\*, \*\*TPS avg ([0-9.]+)", "fps", "tps")
+    grab(r"probe overhead removed\*\*: \*\*([0-9.]+) ms/s", "measured_ms_s")
+    grab(r"so \*\*([0-9.]+) ms/s\*\*", "overhead_ms_s")
+    grab(r"Per tick: average \*\*([0-9.]+) ms\*\*, worst single tick ([0-9.]+) ms", "tick_avg_ms", "tick_worst_ms")
+    grab(r"\| whole frame \(measured by Unity\) \| ([0-9.]+) \|", "frame_avg_ms")
+    grab(r"\| Root_Play\.Update, everything in it \| ([0-9.]+) \|", "budget_update_ms")
+    grab(r"of which ticks \(DoSingleTick\) \| ([0-9.]+) \|", "budget_tick_ms")
+    grab(r"\| UIRoot_Play\.UIRootOnGUI, everything in it \| ([0-9.]+) \|", "budget_gui_ms")
+    grab(r"\| rest: rendering[^|]*\| ([0-9.]+) \|", "budget_rest_ms")
+    grab(r"\|---:\|---:\|---:\|---:\|---:\|---:\|---:\|---:\|---:\|\s*\n\| ([0-9.]+) \| ([0-9.]+) \| ([0-9.]+) \| ([0-9.]+) \| ([0-9.]+) \| ([0-9.]+) \| ([0-9]+) \| ([0-9]+) \| ([0-9]+) \|",
+         "frame_avg_ms", "frame_p50_ms", "frame_p90_ms", "frame_p95_ms", "frame_p99_ms", "frame_max_ms", "frames_over_33", "frames_over_50", "frames_over_100")
+    m = re.search(r"Start state:\s*\n((?:- [^\n]*\n)+)", t)
     if m:
-        meta["recorded"] = m.group(1).strip()
-    m = re.search(r"Game version:\s*([^\r\n]+)", text)
-    if m:
-        meta["version"] = m.group(1).strip()
-    m = re.search(r"Capture:\s*\*\*([^*]+)\*\*.*?,\s*([0-9]+)\s*frames,\s*([0-9]+)\s*ticks", text)
-    if m:
-        meta["capture"] = "%s · %s кадров · %s тиков" % (m.group(1).strip(), m.group(2), m.group(3))
-    m = re.search(r"FPS avg ([0-9.]+)\*\*,\s*\*\*TPS avg ([0-9.]+)", text)
-    if m:
-        meta["fpstps"] = "FPS %s · TPS %s" % (m.group(1), m.group(2))
-    m = re.search(r"Game speed:\s*([A-Za-z]+).*?tick rate multiplier\s*([0-9]+)", text)
-    if m:
-        meta["speed"] = "%s ×%s" % (m.group(1), m.group(2))
-    return meta
+        ctx = [line[2:] for line in m.group(1).split("\n") if line.startswith("- ")]
+    return s, ctx
 
 
-def pack(rows):
-    total = round(sum(x["ms"] for x in rows), 1)
-    tops = {}
-    for x in rows:
-        tops[x["c"]] = tops.get(x["c"], 0) + x["ms"]
-    return {"rows": rows, "total": total, "tops": {k: round(v, 1) for k, v in tops.items()}, "count": len(rows)}
+def label(d):
+    """2026-10-21 15:09:35 from a report-20261021-150935 folder name."""
+    n = os.path.basename(os.path.normpath(d))
+    m = re.match(r"^report-(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})", n)
+    return "%s-%s-%s %s:%s:%s" % m.groups() if m else n
 
 
-def build(methods, defs, meta):
-    data = {"methods": pack(methods), "defs": pack(defs), "meta": meta}
-    payload = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
-    return TEMPLATE.replace("__PAYLOAD__", payload)
+def build(d):
+    summary, context = read_summary(d)
+    ft, fm = read_frames(d)
+    data = {
+        "label": label(d), "summary": summary, "context": context,
+        "methods": read_methods(d), "defs": read_defs(d), "mods": read_mods(d),
+        "timeline": read_timeline(d), "frameT": ft, "frameMs": fm,
+    }
+    payload = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    return TEMPLATE.replace("__TITLE__", "HSK TPS Booster — отчёт " + data["label"]).replace("__PAYLOAD__", payload), data
 
 
+# The page mirrors Dialog_ReportViewer: palette, tab order, columns and texts come from ReportViewer.cs and
+# Languages/Russian/Keyed/HSKTPSBooster.xml. Change both together.
 TEMPLATE = r"""<!doctype html><html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HSK — дерево профиля кадра</title>
+<title>__TITLE__</title>
 <style>
   :root{
-    --bg:#f4f6f8;--panel:#fff;--ink:#1a2230;--ink-soft:#566074;--line:#dce1e8;--guide:#c3cad6;--accent:#3f6fb0;
-    --sim:#c2711c;--sim-bg:#f8ebd8;--gui:#3f6fb0;--gui-bg:#e3ecf7;--har:#8a5bb0;--har-bg:#ece0f5;--upd:#2f8f6b;--upd-bg:#dcefe7;--mute:#6b7686;--mute-bg:#eceff3;--def:#3f6fb0;
-    --mono:ui-monospace,"Cascadia Code","JetBrains Mono",Menlo,Consolas,monospace;
-    --sans:ui-sans-serif,system-ui,"Segoe UI",Roboto,sans-serif;
+    --bg:#1d1f20;--ink:#d9d9d9;--soft:#999ea3;--white:#fff;
+    --panel:rgba(255,255,255,.05);--divider:rgba(255,255,255,.10);--outline:rgba(255,255,255,.15);
+    --btn:rgba(0,0,0,.25);--sel:rgba(255,255,255,.16);--hover:rgba(255,255,255,.06);--grid:rgba(255,255,255,.07);
+    --tick:#8cc773;--upd:#80a3d1;--gui:#a894cc;--har:#73b8b8;--rest:#6b7078;--def:#80a3d1;--frame:#80a3d1;
+    --warn:#e0bd6b;--bad:#e69466;--awful:#e6756b;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
   }
-  @media (prefers-color-scheme:dark){:root{
-    --bg:#10151c;--panel:#171e27;--ink:#e7ecf3;--ink-soft:#9aa6b6;--line:#273140;--guide:#34404f;--accent:#6ea8e6;
-    --sim:#e8a04a;--sim-bg:#2a2114;--gui:#6ea8e6;--gui-bg:#152231;--har:#b58ad8;--har-bg:#20162b;--upd:#52c096;--upd-bg:#112820;--mute:#8a97a8;--mute-bg:#1c242e;--def:#6ea8e6;
-  }}
-  :root[data-theme="dark"]{--bg:#10151c;--panel:#171e27;--ink:#e7ecf3;--ink-soft:#9aa6b6;--line:#273140;--guide:#34404f;--accent:#6ea8e6;--sim:#e8a04a;--sim-bg:#2a2114;--gui:#6ea8e6;--gui-bg:#152231;--har:#b58ad8;--har-bg:#20162b;--upd:#52c096;--upd-bg:#112820;--mute:#8a97a8;--mute-bg:#1c242e;--def:#6ea8e6;}
-  :root[data-theme="light"]{--bg:#f4f6f8;--panel:#fff;--ink:#1a2230;--ink-soft:#566074;--line:#dce1e8;--guide:#c3cad6;--accent:#3f6fb0;--sim:#c2711c;--sim-bg:#f8ebd8;--gui:#3f6fb0;--gui-bg:#e3ecf7;--har:#8a5bb0;--har-bg:#ece0f5;--upd:#2f8f6b;--upd-bg:#dcefe7;--mute:#6b7686;--mute-bg:#eceff3;--def:#3f6fb0;}
   *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.5;-webkit-font-smoothing:antialiased}
-  .wrap{max-width:1100px;margin:0 auto;padding:32px 20px 64px}
-  .eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--sim);font-weight:600;margin:0 0 6px}
-  h1{font-size:clamp(22px,3.4vw,30px);margin:0 0 8px;line-height:1.15;letter-spacing:-.01em;text-wrap:balance}
-  .lede{color:var(--ink-soft);max-width:68ch;margin:0;font-size:14.5px}
-  .tabs{display:inline-flex;gap:3px;margin:20px 0 8px;background:var(--mute-bg);border-radius:10px;padding:3px}
-  .tab{font-family:var(--sans);font-size:13px;font-weight:600;color:var(--ink-soft);background:transparent;border:0;border-radius:8px;padding:7px 15px;cursor:pointer}
-  .tab[aria-selected="true"]{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
-  .tab:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-  .bar-sum{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
-  .sum{display:inline-flex;align-items:baseline;gap:7px;font-size:12.5px;font-weight:500;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink-soft)}
-  .sum b{font-variant-numeric:tabular-nums;color:var(--ink);font-size:14px}
-  .dot{width:9px;height:9px;border-radius:50%;display:inline-block}
-  .d-Tick{background:var(--sim)}.d-Update{background:var(--upd)}.d-GUI{background:var(--gui)}.d-Harmony{background:var(--har)}.d-def{background:var(--def)}
-  .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0 12px}
-  .search{flex:1;min-width:220px;display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:8px 12px}
-  .search input{border:0;background:transparent;color:var(--ink);font-family:var(--sans);font-size:14px;width:100%;outline:none}
-  .search svg{flex:none;opacity:.5}
-  .btn{font-family:var(--sans);font-size:12.5px;font-weight:600;color:var(--ink-soft);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer}
-  .btn:hover{color:var(--ink);border-color:var(--guide)}
-  .btn:focus-visible,.search:focus-within{outline:2px solid var(--accent);outline-offset:1px}
-  select.btn{appearance:none}
-  #tree{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px;overflow-x:auto}
-  .row{display:grid;grid-template-columns:1fr 150px 92px 84px;align-items:center;gap:10px;border-radius:7px;padding:4px 10px;min-width:620px}
-  .row.tog{cursor:pointer}
-  .row:hover{background:color-mix(in srgb,var(--accent) 7%,transparent)}
-  .lhs{display:flex;align-items:center;gap:6px;min-width:0}
-  .tw{width:14px;flex:none;text-align:center;color:var(--ink-soft);font-family:var(--mono);font-size:11px}
-  .name{font-family:var(--mono);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .cnt{font-family:var(--sans);font-size:11px;color:var(--ink-soft);background:var(--mute-bg);padding:1px 7px;border-radius:999px;flex:none}
-  .meter{height:16px;border-radius:4px;background:var(--mute-bg);position:relative;overflow:hidden}
-  .meter i{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--def)}
-  .num{font-variant-numeric:tabular-nums;font-size:12px;text-align:right;color:var(--ink-soft)}
-  .num.ms{font-weight:600;color:var(--ink)}
-  .lvl-cat .name{font-weight:700;font-family:var(--sans);font-size:14px}
-  .lvl-mod .name{font-weight:600}
-  .z-Tick i{background:var(--sim)} .z-Update i{background:var(--upd)} .z-GUI i{background:var(--gui)} .z-Harmony i{background:var(--har)}
-  .z-Tick.lvl-cat{border-left:3px solid var(--sim)} .z-Update.lvl-cat{border-left:3px solid var(--upd)} .z-GUI.lvl-cat{border-left:3px solid var(--gui)} .z-Harmony.lvl-cat{border-left:3px solid var(--har)}
-  .lvl-cat.z-def{border-left:3px solid var(--def)}
-  .kids{overflow:hidden}
-  .hint{font-size:12px;color:var(--ink-soft);margin:10px 2px 0}
-  .colhead{display:grid;grid-template-columns:1fr 150px 92px 84px;gap:10px;padding:2px 10px 8px;font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-soft);min-width:620px}
-  .colhead span:nth-child(n+2){text-align:right}
-  .empty{padding:24px;text-align:center;color:var(--ink-soft);font-size:14px}
+  body{margin:0;background:#15181b;color:var(--ink);font:14px/1.4 var(--sans);-webkit-font-smoothing:antialiased}
+  .win{max-width:1240px;margin:20px auto;padding:16px;background:var(--bg);border:1px solid #616c7a}
+  .top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .btn{font:inherit;color:var(--ink);background:var(--btn);border:1px solid var(--outline);height:30px;padding:0 14px;cursor:pointer}
+  .btn:hover{background:var(--hover)}
+  .btn[aria-selected="true"]{background:var(--sel);color:var(--white)}
+  .label{height:30px;display:flex;align-items:center;padding:0 14px;border:1px solid var(--outline);background:var(--btn);min-width:300px;justify-content:center}
+  .tiny{font-size:12px;color:var(--soft)}
+  .head{margin:6px 0 8px}
+  .tabs{display:flex;gap:4px;flex-wrap:wrap}
+  .tabs .btn{width:196px;height:30px}
+  .body{border:1px solid var(--outline);margin-top:4px;padding:10px;min-height:600px}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--soft);margin-bottom:2px}
+  .legend i{display:inline-block;width:10px;height:10px;margin-right:4px;vertical-align:-1px}
+  .hint{font-size:12px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:20px;line-height:20px;margin-bottom:4px}
+  .scroll{overflow-x:auto}
+  table.t{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;min-width:820px}
+  .t th{font-weight:400;color:var(--soft);text-align:right;padding:0 4px;height:22px;border-bottom:1px solid var(--divider);white-space:nowrap;user-select:none}
+  .t th.l{text-align:left}
+  .t th.sort{cursor:pointer} .t th.sort:hover{color:var(--ink)} .t th.on{color:var(--white)}
+  .t td{padding:0 4px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;color:var(--soft)}
+  .t td.name{text-align:left;color:var(--ink)}
+  .t td.ms{color:var(--white)}
+  .t tr.r td{height:28px}
+  .t.tree tr.r td{height:26px}
+  .t tbody tr.r:hover td{background:var(--hover)}
+  .t tbody tr.r{cursor:pointer}
+  .t tr.cat td{border-top:1px solid var(--divider)}
+  .t tbody tr.cat:first-child td{border-top:0}
+  .t tr.cat td.name{color:var(--white);position:relative}
+  .t tr.cat td.name::before{content:"";position:absolute;left:0;top:4px;bottom:4px;width:3px;background:var(--c)}
+  .t tr.lv2 td.name{color:#ccc}
+  .tw{display:inline-block;width:16px;color:var(--soft);font-size:11px}
+  .bar{height:12px;display:flex}
+  .bar i{display:block;height:100%}
+  .search{display:flex;gap:8px;align-items:center;margin-bottom:4px;flex-wrap:wrap}
+  .search input{font:inherit;width:360px;max-width:100%;height:28px;padding:0 8px;color:var(--ink);background:rgba(0,0,0,.35);border:1px solid var(--outline);outline:none}
+  .search input:focus{border-color:#8a8f94}
+  .search .btn{height:28px;width:120px;padding:0}
+  .empty{padding:20px 4px;color:var(--soft)}
+  .tiles{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+  .tile{background:var(--panel);border:1px solid var(--outline);text-align:center;padding:6px 2px 6px}
+  .tile b{display:block;font-size:22px;font-weight:400;line-height:30px}
+  .tile span{font-size:12px;color:var(--soft)}
+  h3{font-size:14px;font-weight:400;margin:16px 0 4px}
+  .budget{display:flex;height:26px}
+  .budget div{display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:12px;color:#141419;white-space:nowrap}
+  .chart{position:relative;margin-bottom:4px}
+  .chart svg{display:block;width:100%}
+  .tip{position:fixed;pointer-events:none;background:rgba(20,20,20,.92);border:1px solid var(--outline);padding:6px 8px;font-size:12px;white-space:pre-line;display:none;z-index:9;max-width:520px}
+  .ctx{font-size:12px;color:var(--soft)}
+  @media (max-width:900px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.tabs .btn{width:auto;flex:1}}
 </style></head><body>
-
-<div class="wrap">
-  <p class="eyebrow" id="eyebrow">HSK TPS Booster · профиль</p>
-  <h1>Дерево профиля кадра</h1>
-  <p class="lede" id="lede"></p>
-
+<div class="win">
+  <div class="top">
+    <div class="label" id="label"></div>
+    <span class="tiny">Ctrl+F9 - новая запись, Ctrl+F11 - открыть/закрыть это окно в игре</span>
+  </div>
+  <div class="tiny head" id="headline"></div>
   <div class="tabs" role="tablist">
-    <button class="tab" id="tab-methods" role="tab" aria-selected="true">По методам</button>
-    <button class="tab" id="tab-defs" role="tab" aria-selected="false">По вещам (дефам)</button>
+    <button class="btn" role="tab" data-tab="mods">Моды</button>
+    <button class="btn" role="tab" data-tab="methods">Методы</button>
+    <button class="btn" role="tab" data-tab="defs">Вещи (дефы)</button>
+    <button class="btn" role="tab" data-tab="overview">Обзор</button>
   </div>
-
-  <div class="bar-sum" id="sums"></div>
-
-  <div class="controls">
-    <label class="search">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
-      <input id="q" type="text" placeholder="Поиск…" autocomplete="off">
-    </label>
-    <select class="btn" id="sort">
-      <option value="ms">Сортировать: по времени</option>
-      <option value="cs">по вызовам/с</option>
-      <option value="us">по мкс/вызов</option>
-      <option value="w">по худшему вызову</option>
-    </select>
-    <button class="btn" id="expand">Развернуть всё</button>
-    <button class="btn" id="collapse">Свернуть всё</button>
-  </div>
-
-  <div class="colhead"><span id="col1">метод / мод</span><span>мс/с (доля)</span><span>вызовов/с</span><span>мкс·худш</span></div>
-  <div id="tree"></div>
-  <p class="hint" id="hint"></p>
+  <div class="body" id="body"></div>
 </div>
-
+<div class="tip" id="tip"></div>
 <script id="data" type="application/json">__PAYLOAD__</script>
 <script>
 const D = JSON.parse(document.getElementById("data").textContent);
-const fmt = (v,d=2)=> (v||0).toLocaleString("ru-RU",{minimumFractionDigits:d,maximumFractionDigits:d});
-const fmt0 = v=> Math.round(v||0).toLocaleString("ru-RU");
-const CATORDER = ["Tick","Update","GUI","Harmony"];
+const S = D.summary || {};
+const C = {Tick:"var(--tick)",Update:"var(--upd)",GUI:"var(--gui)",Harmony:"var(--har)"};
+const CATLABEL = {Tick:"Тик (симуляция)",Update:"Кадр (Update, рисование)",GUI:"Интерфейс (GUI)",Harmony:"Патчи Harmony"};
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const num = k => { const v = parseFloat(S[k]); return isNaN(v) ? NaN : v; };
+const F = (v,d) => (v==null||isNaN(v)) ? "—" : Number(v).toFixed(d);
+function Count(v){ if(v==null||isNaN(v)) return "—"; const a=Math.abs(v);
+  if(a>=1e6) return +(v/1e6).toFixed(2)+"M"; if(a>=1e5) return Math.round(v/1e3)+"K"; if(a>=1e4) return +(v/1e3).toFixed(1)+"K";
+  return Math.round(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g," "); }
+const esc = s => String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
-const eb = [D.meta&&D.meta.version&&("RimWorld "+D.meta.version), D.meta&&D.meta.speed, D.meta&&D.meta.capture, D.meta&&D.meta.fpstps].filter(Boolean).join(" · ");
-if(eb) document.getElementById("eyebrow").textContent = "HSK TPS Booster · " + eb;
-
-let view = "methods", sortKey = "ms", query = "";
-
-const LEDE = {
-  methods: "Все хуки, что реально сработали за запись (из установленных остальные ни разу не вызвались). Группировка Категория → Мод → Метод. Время — эксклюзивное мс/с с вычтенным оверхедом пробы.",
-  defs: "Куда ушло тиковое время по содержимому — на какие вещи, хедиффы и джобы. Это и есть «что внутри» диспетчеров вроде ThingWithComps.Tick. Группировка Тип дефа → Мод → Деф. (Профиль не хранит рёбра вызовов, поэтому это привязка по дефам, а не стек.)"
-};
-const HINT = {
-  methods: "Доля в полосе — относительно самой дорогой строки её уровня. «мкс·худш» = среднее мкс/вызов; при наведении — худший единичный вызов, мс.",
-  defs: "Учтены только хуки на Thing / ThingComp / Hediff / HediffComp (+ JobDriver.DriverTick по JobDef). Доля — относительно самого дорогого соседа уровня."
-};
-
-function set(){
-  const dd = D[view];
-  document.getElementById("lede").textContent = LEDE[view];
-  document.getElementById("hint").textContent = HINT[view];
-  document.getElementById("col1").textContent = view==="methods" ? "метод / мод" : "деф / мод";
-  document.getElementById("tab-methods").setAttribute("aria-selected", view==="methods");
-  document.getElementById("tab-defs").setAttribute("aria-selected", view==="defs");
-  const tops = dd.tops;
-  const order = view==="methods" ? CATORDER.filter(c=>tops[c]!=null) : Object.keys(tops).sort((a,b)=>tops[b]-tops[a]);
-  const sums = document.getElementById("sums");
-  sums.innerHTML = `<span class="sum"><span class="dot" style="background:var(--ink)"></span>всего <b>${fmt(dd.total,0)}</b> мс/с · ${fmt0(dd.count)} ${view==="methods"?"методов":"дефов"}</span>` +
-    order.map(c=>`<span class="sum"><span class="dot ${view==="methods"?("d-"+c):"d-def"}"></span>${c} <b>${fmt(tops[c],0)}</b></span>`).join("");
-}
-
-const sum=(a,k)=>a.reduce((s,x)=>s+(x[k]||0),0);
-const maxOf=(a,k)=>a.reduce((s,x)=>Math.max(s,x[k]||0),0);
-function esc(s){return (s||"").replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
-function group(rows){const b=new Map();for(const r of rows){if(!b.has(r.c))b.set(r.c,new Map());const mm=b.get(r.c);if(!mm.has(r.m))mm.set(r.m,[]);mm.get(r.m).push(r);}return b;}
-function zcls(c){return view==="methods" ? ("z-"+c) : "z-def";}
-function meter(val,max){const pct=max>0?Math.max(1.5,val/max*100):0;return `<div class="meter"><i style="width:${pct}%"></i></div>`;}
-
-function render(){
-  const dd = D[view];
-  const tree=document.getElementById("tree");
-  const rows=query?dd.rows.filter(r=>(r.n+" "+r.m+" "+(r.e||"")).toLowerCase().includes(query)):dd.rows;
-  if(!rows.length){tree.innerHTML=`<div class="empty">Ничего не найдено по «${esc(query)}»</div>`;return;}
-  const byTop=group(rows);
-  let tops=[...byTop.keys()];
-  if(view==="methods") tops.sort((a,b)=>{const ia=CATORDER.indexOf(a),ib=CATORDER.indexOf(b);return (ia<0?9:ia)-(ib<0?9:ib);});
-  else tops.sort((a,b)=>sum([].concat(...byTop.get(b).values()),"ms")-sum([].concat(...byTop.get(a).values()),"ms"));
-  let html="";
-  for(const c of tops){
-    const mm=byTop.get(c);
-    const allRows=[].concat(...mm.values());
-    const topMs=sum(allRows,"ms");
-    const mods=[...mm.keys()].map(m=>({m,rows:mm.get(m),ms:sum(mm.get(m),"ms")})).sort((a,b)=>b.ms-a.ms);
-    const topMax=maxOf(mods,"ms");
-    const open=query?true:(view==="methods"?c==="Tick":tops.indexOf(c)===0);
-    const cl=zcls(c);
-    html+=`<div class="row tog lvl-cat ${cl}" aria-expanded="${open}"><div class="lhs"><span class="tw">${open?"▼":"▶"}</span><span class="name">${esc(c)}</span><span class="cnt">${allRows.length}</span></div>${meter(topMs,Math.max(topMax,topMs))}<div class="num ms">${fmt(topMs)}</div><div class="num"></div></div>`;
-    html+=`<div class="kids" data-kids style="${open?"":"display:none"}">`;
-    for(const md of mods){
-      const mrows=md.rows.slice().sort((a,b)=>(b[sortKey]||0)-(a[sortKey]||0));
-      const mMax=maxOf(mrows,"ms");
-      const mopen=!!query;
-      html+=`<div class="row tog lvl-mod ${cl}" style="padding-left:26px" aria-expanded="${mopen}"><div class="lhs"><span class="tw">${mopen?"▼":"▶"}</span><span class="name">${esc(md.m)}</span><span class="cnt">${mrows.length}</span></div>${meter(md.ms,topMax<=0?md.ms:topMax)}<div class="num ms">${fmt(md.ms)}</div><div class="num"></div></div>`;
-      html+=`<div class="kids" data-kids style="${mopen?"":"display:none"}">`;
-      for(const r of mrows){
-        const sec=sortKey==="cs"?fmt0(r.cs):sortKey==="us"?fmt(r.us):sortKey==="w"?fmt(r.w):fmt0(r.cs);
-        const tip=(r.f||r.w)?` title="${esc(r.f||"")}${r.e?" · "+esc(r.e):""}${r.w?" · худший вызов "+fmt(r.w)+" мс":""}"`:"";
-        html+=`<div class="row lvl-mth ${cl}" style="padding-left:46px"${tip}><div class="lhs"><span class="tw"></span><span class="name">${esc(r.n)}</span></div>${meter(r.ms,mMax<=0?r.ms:mMax)}<div class="num ms">${fmt(r.ms)}</div><div class="num">${sortKey==="ms"?fmt0(r.cs):sec}</div></div>`;
-      }
-      html+=`</div>`;
-    }
-    html+=`</div>`;
-  }
-  tree.innerHTML=html;
-}
-
-document.getElementById("tree").addEventListener("click",e=>{
-  const row=e.target.closest(".row.tog");if(!row)return;
-  const kids=row.nextElementSibling;if(!kids||!kids.hasAttribute("data-kids"))return;
-  const open=kids.style.display==="none";kids.style.display=open?"":"none";
-  row.setAttribute("aria-expanded",open);const tw=row.querySelector(".tw");if(tw)tw.textContent=open?"▼":"▶";
+// ---------- tooltip
+const tip = document.getElementById("tip");
+document.addEventListener("mousemove", e => {
+  const el = e.target.closest("[data-tip]");
+  if(!el){ tip.style.display="none"; return; }
+  tip.textContent = el.getAttribute("data-tip"); tip.style.display="block";
+  const x = Math.min(e.clientX+14, innerWidth-tip.offsetWidth-8), y = e.clientY+18+tip.offsetHeight>innerHeight ? e.clientY-tip.offsetHeight-10 : e.clientY+18;
+  tip.style.left=x+"px"; tip.style.top=y+"px";
 });
-function switchView(v){ if(v===view)return; view=v; set(); render(); }
-document.getElementById("tab-methods").addEventListener("click",()=>switchView("methods"));
-document.getElementById("tab-defs").addEventListener("click",()=>switchView("defs"));
-let t;
-document.getElementById("q").addEventListener("input",e=>{clearTimeout(t);t=setTimeout(()=>{query=e.target.value.trim().toLowerCase();render();},120);});
-document.getElementById("sort").addEventListener("change",e=>{sortKey=e.target.value;render();});
-document.getElementById("expand").addEventListener("click",()=>{document.querySelectorAll("#tree [data-kids]").forEach(k=>k.style.display="");document.querySelectorAll("#tree .row.tog").forEach(r=>{r.setAttribute("aria-expanded","true");const tw=r.querySelector(".tw");if(tw)tw.textContent="▼";});});
-document.getElementById("collapse").addEventListener("click",()=>{query=document.getElementById("q").value.trim().toLowerCase();render();});
+function showTip(text, e){ tip.textContent=text; tip.style.display="block";
+  tip.style.left=Math.min(e.clientX+14, innerWidth-tip.offsetWidth-8)+"px"; tip.style.top=(e.clientY+18)+"px"; }
 
-if(!D.defs || !D.defs.count) document.getElementById("tab-defs").style.display="none";
-set(); render();
+// ---------- header
+document.getElementById("label").textContent = D.label;
+(function(){ const p=[]; const cap=num("capture_s");
+  if(!isNaN(cap)) p.push(`запись ${F(cap,1)} с, ${F(num("frames"),0)} кадров, ${F(num("ticks"),0)} тиков`);
+  if(D.timeline.length){ const c={}; for(const s of D.timeline) c[s[12]]=(c[s[12]]||0)+1; p.push("скорость "+Object.keys(c).sort((a,b)=>c[b]-c[a])[0]); }
+  if(S.stop_reason) p.push("остановлено: "+S.stop_reason);
+  document.getElementById("headline").textContent = p.join("   ·   "); })();
+
+// ---------- tabs
+let tab = "mods";
+const body = document.getElementById("body");
+function setTab(t){ tab=t; document.querySelectorAll(".tabs .btn").forEach(b=>b.setAttribute("aria-selected", b.dataset.tab===t)); draw(); }
+document.querySelectorAll(".tabs .btn").forEach(b=>b.addEventListener("click",()=>setTab(b.dataset.tab)));
+function draw(){ if(tab==="mods") drawMods(); else if(tab==="overview") drawOverview(); else trees[tab].draw(); }
+const legend = items => `<div class="legend">${items.map(([c,l])=>`<span><i style="background:${c}"></i>${esc(l)}</span>`).join("")}</div>`;
+const hint = t => `<div class="hint" data-tip="${esc(t)}">${esc(t)}</div>`;
+
+// ---------- mods
+function drawMods(){
+  const rows = D.mods.filter(m=>m[2]>0.0005||m[9]>0.0005);
+  let max = Math.max(1e-9, ...rows.map(m=>m[2]));
+  let h = legend([[C.Tick,CATLABEL.Tick],[C.Update,CATLABEL.Update],[C.GUI,CATLABEL.GUI],[C.Harmony,CATLABEL.Harmony]]);
+  h += hint('Собственное время кода каждого мода в мс за секунду реального времени (1000 = вся секунда). "Контент" - время, потраченное на вещи и болезни из этого мода (пересекается с остальным, не складывать). Клик по моду - его методы.');
+  if(!rows.length){ body.innerHTML = h + `<div class="empty">В этом отчёте нет таких данных.</div>`; return; }
+  h += `<div class="scroll"><table class="t"><thead><tr><th class="l" style="width:26%">&nbsp;</th><th style="width:44%">&nbsp;</th><th style="width:10%">мс/с</th><th style="width:10%">контент</th><th style="width:10%">худший, мс</th></tr></thead><tbody>`;
+  for(const m of rows){
+    const [mod,top,total,tk,up,gu,ha,cs,worst,content] = m;
+    const parts = [[tk,C.Tick],[up,C.Update],[gu,C.GUI],[ha,C.Harmony]].filter(p=>p[0]>0).map(p=>`<i style="width:${p[0]/max*100}%;background:${p[1]}"></i>`).join("");
+    const t = `${mod}\n\nВсего: ${F(total,2)} мс/с\nТик: ${F(tk,2)}, кадр: ${F(up,2)}, интерфейс: ${F(gu,2)}, Harmony: ${F(ha,2)}\nВызовов в секунду: ${F(cs,0)}\nХудший вызов: ${F(worst,2)} мс\nКонтент (вещи этого мода): ${F(content,2)} мс/с\nСамый дорогой метод: ${top}\n\nКлик - показать методы мода.`;
+    h += `<tr class="r" data-mod="${esc(mod)}" data-tip="${esc(t)}"><td class="name">${esc(mod)}</td><td><div class="bar">${parts}</div></td><td class="ms">${F(total,2)}</td><td>${content>0?F(content,2):""}</td><td>${F(worst,2)}</td></tr>`;
+  }
+  body.innerHTML = h + `</tbody></table></div>`;
+  body.querySelectorAll("tr[data-mod]").forEach(r=>r.addEventListener("click",()=>{ trees.methods.query=r.dataset.mod; trees.methods.closed.clear(); setTab("methods"); }));
+}
+
+// ---------- trees (Category -> Mod -> Method, Kind -> Mod -> Def)
+class Tree{
+  constructor(rows, methods){ this.rows=rows; this.methods=methods; this.open=new Set(); this.closed=new Set(); this.query=""; this.sort=0; }
+  key(n){ return this.sort===1?n.cs : this.sort===2?(n.leaf?n.leaf[8]:(n.cs>0?n.ms*1000/n.cs:0)) : this.sort===3?n.w : n.ms; }
+  isOpen(k){ return this.query.trim() ? !this.closed.has(k) : this.open.has(k); }
+  build(){
+    const q=this.query.trim().toLowerCase(), roots=[], byCat=new Map(), byMod=new Map();
+    for(const r of this.rows){
+      if(q && ![r[2],r[1],r[4],r[3],r[5]].some(s=>s&&s.toLowerCase().includes(q))) continue;
+      let c=byCat.get(r[0]); if(!c){ c={key:r[0],label:this.methods?(CATLABEL[r[0]]||r[0]):r[0],cat:r[0],lv:0,kids:[],ms:0,cs:0,w:0,n:0}; byCat.set(r[0],c); roots.push(c); }
+      const mk=r[0]+"\u0001"+r[1]; let m=byMod.get(mk); if(!m){ m={key:mk,label:r[1],cat:r[0],lv:1,kids:[],ms:0,cs:0,w:0,n:0}; byMod.set(mk,m); c.kids.push(m); }
+      m.kids.push({label:r[2],cat:r[0],lv:2,leaf:r,ms:r[6],cs:r[7],w:r[9]});
+      for(const n of [m,c]){ n.ms+=r[6]; n.cs+=r[7]; n.w=Math.max(n.w,r[9]); n.n++; }
+    }
+    const cmp=(a,b)=>this.key(b)-this.key(a);
+    roots.sort(cmp); for(const c of roots){ c.kids.sort(cmp); for(const m of c.kids) m.kids.sort(cmp); }
+    this.total=roots.reduce((s,n)=>s+n.ms,0); this.max=[1e-9,1e-9,1e-9]; this.vis=[];
+    const walk=n=>{ this.vis.push(n); if(n.ms>this.max[n.lv]) this.max[n.lv]=n.ms; if(n.kids&&this.isOpen(n.key)) n.kids.forEach(walk); };
+    roots.forEach(walk);
+  }
+  draw(){
+    const focused = document.activeElement && document.activeElement.id==="q", pos = focused ? document.activeElement.selectionStart : 0;
+    this.build();
+    let h = `<div class="search"><input id="q" type="text" placeholder="Поиск: метод, мод, тип, деф..." value="${esc(this.query)}" autocomplete="off">
+      <button class="btn" id="exp">Раскрыть всё</button><button class="btn" id="col">Свернуть всё</button>${this.query?`<button class="btn" id="clr" style="width:90px">Сбросить</button>`:""}</div>`;
+    h += hint(this.methods
+      ? `Категория → мод → метод. Время собственное (без вложенных замеренных методов), поэтому строки можно складывать; всего ${F(this.total,1)} мс/с. Клик по методу копирует его имя. Клик по заголовку столбца меняет сортировку.`
+      : `Тип → мод → деф: на какие вещи, болезни и работы ушло время тика и кадра (код всех модов вместе); всего ${F(this.total,1)} мс/с. Клик по дефу копирует его имя.`);
+    if(!this.vis.length){ body.innerHTML = h + `<div class="empty">${this.rows.length?"Ничего не найдено.":"В этом отчёте нет таких данных."}</div>`; this.wire(focused,pos); return; }
+    const heads=[["мс/с",0],["доля",-1],["вызовов/с",1],["мкс/вызов",2],["худший, мс",3]];
+    h += `<div class="scroll"><table class="t tree"><thead><tr><th class="l" style="width:40%">&nbsp;</th><th style="width:12%">&nbsp;</th>${heads.map(([t,s])=>`<th style="width:9.6%" class="${s>=0?"sort":""}${s===this.sort?" on":""}" data-sort="${s}">${t}${s===this.sort?" ▾":""}</th>`).join("")}</tr></thead><tbody>`;
+    this.vis.forEach((n,i)=>{
+      const color = this.methods ? (C[n.cat]||"var(--def)") : "var(--def)";
+      const fill = Math.min(1, n.ms/this.max[n.lv])*100;
+      const lab = n.label + (n.kids?`  (${n.n})`:"");
+      const t = n.leaf ? this.leafTip(n.leaf) : `${n.label}\n\nмс/с: ${F(n.ms,3)}\nвызовов/с: ${F(n.cs,0)}\nхудший, мс: ${F(n.w,3)}`;
+      h += `<tr class="r ${n.lv===0?"cat":"lv"+n.lv}" data-i="${i}" data-tip="${esc(t)}" style="--c:${color}">
+        <td class="name" style="padding-left:${4+n.lv*18}px"><span class="tw">${n.kids?(this.isOpen(n.key)?"▼":"▶"):""}</span>${esc(lab)}</td>
+        <td><div class="bar"><i style="width:${fill}%;background:${color}"></i></div></td>
+        <td class="ms">${F(n.ms, n.ms>=10?1:2)}</td><td>${this.total>0?F(n.ms/this.total*100,1)+"%":""}</td>
+        <td>${Count(n.cs)}</td><td>${n.leaf?F(n.leaf[8],2):""}</td><td>${F(n.w,2)}</td></tr>`;
+    });
+    body.innerHTML = h + `</tbody></table></div>`;
+    this.wire(focused,pos);
+  }
+  leafTip(r){ let s=r[2]; if(r[5]) s+="\n"+r[5]; if(r[4]) s+="\n"+r[4];
+    return s+`\n\nМод: ${r[1]}\nГруппа хуков: ${r[3]||"—"}\n${F(r[6],3)} мс/с, ${F(r[7],0)} вызовов/с, ${F(r[8],3)} мкс за вызов, худший вызов ${F(r[9],3)} мс\n\nКлик - скопировать имя.`; }
+  wire(focused,pos){
+    const q=document.getElementById("q");
+    q.addEventListener("input",()=>{ this.query=q.value; this.closed.clear(); this.draw(); });
+    if(focused){ q.focus(); q.setSelectionRange(pos,pos); }
+    document.getElementById("exp").onclick=()=>{ for(const r of this.rows){ this.open.add(r[0]); this.open.add(r[0]+"\u0001"+r[1]); } this.closed.clear(); this.draw(); };
+    document.getElementById("col").onclick=()=>{ this.open.clear(); for(const r of this.rows){ this.closed.add(r[0]); this.closed.add(r[0]+"\u0001"+r[1]); } this.draw(); };
+    const clr=document.getElementById("clr"); if(clr) clr.onclick=()=>{ this.query=""; this.closed.clear(); this.draw(); };
+    body.querySelectorAll("th.sort").forEach(th=>th.onclick=()=>{ this.sort=+th.dataset.sort; this.draw(); });
+    body.querySelectorAll("tr[data-i]").forEach(tr=>tr.onclick=()=>{
+      const n=this.vis[+tr.dataset.i];
+      if(n.kids){ const set=this.query.trim()?this.closed:this.open; if(set.has(n.key)) set.delete(n.key); else set.add(n.key); this.draw(); }
+      else if(navigator.clipboard) navigator.clipboard.writeText(n.leaf[2]);
+    });
+  }
+}
+const trees = {methods:new Tree(D.methods,true), defs:new Tree(D.defs,false)};
+
+// ---------- overview
+function nice(x){ const p=Math.pow(10,Math.floor(Math.log10(x))), m=x/p; return (m<=1?1:m<=2?2:m<=5?5:10)*p; }
+/** Chart in the in-game style: y grid with labels, reference lines, x axis in seconds; columns(plot) draws the bars. */
+function chart(title, maxY, seconds, n, drawCol, refs, hover, legendItems){
+  const W=1180, H=170, L=44, T=4, PW=W-L-4, PH=H-T-18;
+  const step=nice(Math.max(1e-6,maxY)/4), top=Math.max(step, Math.ceil(maxY/step)*step);
+  const Y=v=>T+PH-Math.min(v,top)/top*PH;
+  let g=`<rect x="${L}" y="${T}" width="${PW}" height="${PH}" fill="rgba(255,255,255,.03)" stroke="var(--outline)"/>`;
+  for(let v=0; v<=top+step*0.01; v+=step) g+=`<line x1="${L}" x2="${L+PW}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="${L-4}" y="${Y(v)+4}" text-anchor="end">${v>=100||step>=1?v.toFixed(0):+v.toFixed(2)}</text>`;
+  const cols=Math.min(n, PW), cw=PW/cols, gap=cw>=5?1:0, idx=[];
+  for(let c=0;c<cols;c++){ const a=Math.floor(c*n/cols), b=Math.max(a+1,Math.floor((c+1)*n/cols)); let best=a;
+    for(let i=a+1;i<b&&i<n;i++) if(drawCol.key(i)>drawCol.key(best)) best=i;
+    idx.push(best); g+=drawCol.draw(best, L+c*cw, Math.max(1,cw-gap), Y, top); }
+  for(const [v,color,lab] of refs) if(v<=top) g+=`<line x1="${L}" x2="${L+PW}" y1="${Y(v)}" y2="${Y(v)}" stroke="${color}" stroke-opacity=".55"/><text x="${L+PW-4}" y="${Y(v)-4<T+12?Y(v)+13:Y(v)-4}" text-anchor="end" fill="${color}" style="stroke:#1d1f20;stroke-width:3px;paint-order:stroke;stroke-linejoin:round">${lab}</text>`;
+  if(seconds>0){ const s=nice(seconds/8); for(let t=0;t<=seconds+1e-6;t+=s) g+=`<text x="${L+t/seconds*PW}" y="${H-3}" text-anchor="middle">${+t.toFixed(1)} s</text>`; }
+  g+=`<rect class="hov" x="0" y="${T}" width="0" height="${PH}" fill="rgba(255,255,255,.10)"/>`;
+  const id="c"+Math.random().toString(36).slice(2);
+  setTimeout(()=>{ const svg=document.getElementById(id); if(!svg) return; const hr=svg.querySelector(".hov");
+    svg.addEventListener("mousemove",e=>{ const b=svg.getBoundingClientRect(), x=(e.clientX-b.left)/b.width*W; const c=Math.floor((x-L)/cw);
+      if(c<0||c>=cols){ hr.setAttribute("width",0); tip.style.display="none"; return; }
+      hr.setAttribute("x",L+c*cw); hr.setAttribute("width",Math.max(1,cw)); showTip(hover(idx[c]),e); });
+    svg.addEventListener("mouseleave",()=>{ hr.setAttribute("width",0); tip.style.display="none"; }); });
+  return `<h3>${esc(title)}</h3><div class="chart"><svg id="${id}" viewBox="0 0 ${W} ${H}" font-size="11" fill="var(--soft)" font-family="inherit">${g}</svg></div>${legendItems?`<div style="padding-left:44px">${legend(legendItems)}</div>`:""}`;
+}
+const rect=(x,w,y0,y1,c)=>`<rect x="${x}" y="${Math.min(y0,y1)}" width="${w}" height="${Math.max(0,Math.abs(y0-y1))}" fill="${c}"/>`;
+function secondText(s){ return `Секунда ${F(s[0],0)}: ${s[1]} тиков, ${s[2]} кадров, кадр в среднем ${F(s[3],1)} мс, худший ${F(s[4],1)} мс\nТики ${F(s[5],0)} мс, логика кадра ${F(Math.max(0,s[6]-s[5]),0)} мс, интерфейс ${F(s[7],0)} мс\nСборки мусора GC0/1/2: ${s[8]}/${s[9]}/${s[10]}, память ${F(s[11],0)} МБ, скорость ${s[12]}`; }
+
+function drawOverview(){
+  let h="";
+  const p99=num("frame_p99_ms");
+  const tiles=[[F(num("tps"),0),"TPS (тиков в секунду)","","Сколько тиков симуляции игра успевала в секунду. На скорости x1 цель - 60, на максимальной - сколько вытянет процессор."],
+    [F(num("fps"),1),"FPS","","Кадров в секунду за время записи."],
+    [F(num("frame_avg_ms"),1),"кадр в среднем, мс","","Среднее время кадра. 16.7 мс = 60 FPS, 33.3 мс = 30 FPS."],
+    [F(p99,1),"1% худших кадров, мс", isNaN(p99)?"":p99>100?"var(--awful)":p99>50?"var(--bad)":p99>33.4?"var(--warn)":"","99-й перцентиль: 1% кадров были дольше этого. Это и есть ощущаемые подлагивания. Жёлтый - больше 33 мс, оранжевый - больше 50, красный - больше 100."],
+    [F(num("tick_avg_ms"),2),"тик в среднем, мс","","Среднее время одного тика со всем, что в нём выполняется (вместе с накладными расходами замера)."],
+    [F(num("tick_worst_ms"),1),"худший тик, мс","","Самый долгий одиночный тик за запись."],
+    [F(num("overhead_ms_s"),0),"замер съел, мс/с","var(--soft)","Сколько миллисекунд в секунду стоил сам замер. Это уже вычтено из таблиц методов и модов, но игра во время записи шла медленнее обычного."]];
+  h+=`<div class="tiles">${tiles.map(([v,c,col,t])=>`<div class="tile" data-tip="${esc(t)}"><b style="${col?"color:"+col:""}">${v}</b><span>${c}</span></div>`).join("")}</div>`;
+
+  const upd=num("budget_update_ms"), gui=num("budget_gui_ms"), rest=num("budget_rest_ms"); let tick=num("budget_tick_ms"); if(isNaN(tick)) tick=0;
+  if(!isNaN(upd)&&!isNaN(gui)&&!isNaN(rest)){
+    const updOnly=Math.max(0,upd-tick), total=tick+updOnly+gui+rest;
+    if(total>0){
+      const seg=[[tick,"var(--tick)","тики"],[updOnly,"var(--upd)","логика кадра"],[gui,"var(--gui)","интерфейс"],[rest,"var(--rest)","отрисовка, видеокарта, движок"]];
+      h+=`<h3>Из чего состоит средний кадр (${F(total,1)} мс)</h3><div class="budget">${seg.filter(s=>s[0]>0).map(([v,c,l])=>`<div style="width:${v/total*100}%;background:${c}" data-tip="${esc(l+": "+F(v,2)+" ms ("+F(v/total*100,1)+" %)")}">${F(v,1)} ms</div>`).join("")}</div>`;
+      h+=`<div style="margin-top:4px">${legend(seg.map(([v,c,l])=>[c,l+" "+F(v/total*100,0)+"%"]))}</div><div class="tiny">Если серая часть большая, а остальные маленькие, упор не в моды, а в отрисовку или видеокарту.</div>`;
+    }
+  }
+  const tl=D.timeline, ms=D.frameMs, last=tl.length?tl[tl.length-1][0]:0;
+  if(ms.length){
+    const sorted=ms.slice().sort((a,b)=>a-b), cap=Math.max(20, sorted[Math.min(sorted.length-1,Math.floor(sorted.length*0.995))]*1.1);
+    h+=chart(`Время каждого кадра, мс (${ms.length} кадров; белая полоска сверху - кадр выше шкалы)`, cap, D.frameT.length?D.frameT[D.frameT.length-1]:0, ms.length,
+      {key:i=>ms[i], draw:(i,x,w,Y,top)=>{ const v=ms[i], c=v>100?"var(--awful)":v>50?"var(--bad)":v>33.4?"var(--warn)":"var(--frame)";
+        return rect(x,w,Y(0),Y(v),c)+(v>top?rect(x,w,Y(top),Y(top)+3,"var(--ink)"):""); }},
+      [[16.67,"var(--tick)","16.7 ms = 60 FPS"],[33.3,"var(--warn)","33.3 ms = 30 FPS"]],
+      i=>`Кадр ${i+1}: ${F(ms[i],1)} мс (на ${F(D.frameT[i]||0,2)} с записи)`);
+  } else if(tl.length){
+    h+=chart("Время кадра по секундам, мс: синее - среднее, оранжевое - худший кадр", Math.max(20, Math.max(...tl.map(s=>s[4]))*1.05), last, tl.length,
+      {key:i=>tl[i][4], draw:(i,x,w,Y)=>rect(x,w,Y(0),Y(tl[i][4]),"rgba(230,148,102,.45)")+rect(x,w,Y(0),Y(tl[i][3]),"var(--frame)")},
+      [[16.67,"var(--tick)","16.7 ms = 60 FPS"],[33.3,"var(--warn)","33.3 ms = 30 FPS"]], i=>secondText(tl[i]));
+  }
+  if(tl.length){
+    h+=chart("Тиков за каждую секунду", Math.max(60, Math.max(...tl.map(s=>s[1])))*1.05, last, tl.length,
+      {key:i=>-tl[i][1], draw:(i,x,w,Y)=>rect(x,w,Y(0),Y(tl[i][1]),"var(--tick)")},
+      [[60,"var(--soft)","60 TPS = 1x"]], i=>secondText(tl[i]));
+    h+=chart("На что ушла каждая секунда, мс", Math.max(100, Math.max(...tl.map(s=>Math.max(s[6],s[5])+s[7]))*1.05), last, tl.length,
+      {key:i=>tl[i][6]+tl[i][7], draw:(i,x,w,Y)=>{ const s=tl[i], tk=s[5], up=Math.max(0,s[6]-s[5]);
+        let g=rect(x,w,Y(0),Y(tk),"var(--tick)")+rect(x,w,Y(tk),Y(tk+up),"var(--upd)")+rect(x,w,Y(tk+up),Y(tk+up+s[7]),"var(--gui)");
+        if(s[10]>0) g+=rect(x,w,4,8,"var(--awful)"); else if(s[9]>0) g+=rect(x,w,4,7,"var(--warn)"); return g; }},
+      [[1000,"var(--soft)","1000 ms = вся секунда"]], i=>secondText(tl[i]),
+      [["var(--tick)","тики"],["var(--upd)","логика кадра"],["var(--gui)","интерфейс"],["var(--awful)","полная сборка мусора (GC2)"]]);
+  }
+  if(D.context.length) h+=`<h3>Состояние игры в начале записи</h3><div class="ctx">${D.context.map(c=>`<div>${esc(c)}</div>`).join("")}</div>`;
+  body.innerHTML = h || `<div class="empty">В этом отчёте нет таких данных.</div>`;
+}
+
+setTab(D.mods.length ? "mods" : "methods");
 </script>
 </body></html>
 """
@@ -331,23 +434,17 @@ def main(argv):
     if len(argv) < 2:
         print(__doc__)
         return 2
-    methods_csv, defs_csv, report_md, dump_dir = find_inputs(argv[1])
-    if not os.path.isfile(methods_csv):
-        print("methods.csv not found at: %s" % methods_csv)
+    arg = argv[1]
+    d = arg if os.path.isdir(arg) else os.path.dirname(os.path.abspath(arg))
+    if not os.path.isfile(os.path.join(d, "methods.csv")):
+        print("methods.csv not found in: %s" % d)
         return 1
-    out = argv[2] if len(argv) > 2 else os.path.join(dump_dir, "report-tree.html")
-
-    methods = read_methods(methods_csv)
-    defs = read_defs(defs_csv)
-    if not methods:
-        print("no method rows in %s" % methods_csv)
-        return 1
-    html = build(methods, defs, read_meta(report_md))
+    out = argv[2] if len(argv) > 2 else os.path.join(d, "report-tree.html")
+    html, data = build(d)
     with io.open(out, "w", encoding="utf-8") as f:
         f.write(html)
-
-    mt = round(sum(x["ms"] for x in methods), 1)
-    print("OK: %d methods (%.1f ms/s), %d defs -> %s" % (len(methods), mt, len(defs), out))
+    print("OK: %d mods, %d methods, %d defs, %d s timeline, %d frames -> %s"
+          % (len(data["mods"]), len(data["methods"]), len(data["defs"]), len(data["timeline"]), len(data["frameMs"]), out))
     return 0
 
 
