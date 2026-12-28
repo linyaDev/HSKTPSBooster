@@ -109,8 +109,8 @@
   <HSKTPS.Viewer.ExpandAll>Expand all</HSKTPS.Viewer.ExpandAll>
   <HSKTPS.Viewer.CollapseAll>Collapse all</HSKTPS.Viewer.CollapseAll>
   <HSKTPS.Viewer.ClearSearch>Clear</HSKTPS.Viewer.ClearSearch>
-  <HSKTPS.Viewer.Methods.Hint>Category → mod → method. Times are exclusive (nested measured methods excluded), so rows add up; {0} ms/s in total. Click a method to copy its name. Click a column header to change the sort.</HSKTPS.Viewer.Methods.Hint>
-  <HSKTPS.Viewer.Defs.Hint>Kind → mod → def: which things, hediffs and jobs the tick and frame time went to (all mods' code together); {0} ms/s in total. Click a def to copy its name.</HSKTPS.Viewer.Defs.Hint>
+  <HSKTPS.Viewer.Methods.Hint>Category → mod → method. Times are exclusive (nested measured methods excluded), so rows add up; {0} ms/s in total. Click a method to copy its name. Click a column header to change the sort. Method bars: yellow over 3 ms/s, red over 6.</HSKTPS.Viewer.Methods.Hint>
+  <HSKTPS.Viewer.Defs.Hint>Kind → mod → def: which things, hediffs and jobs the tick and frame time went to (all mods' code together); {0} ms/s in total. Click a def to copy its name. Def bars: yellow over 3 ms/s, red over 6.</HSKTPS.Viewer.Defs.Hint>
   <HSKTPS.Viewer.Empty>This report has no such data.</HSKTPS.Viewer.Empty>
   <HSKTPS.Viewer.NothingFound>Nothing found.</HSKTPS.Viewer.NothingFound>
   <HSKTPS.Viewer.LeafTip>Mod: {0}\nHook group: {1}\n{2} ms/s, {3} calls/s, {4} us per call, worst call {5} ms\n\nClick to copy the name.</HSKTPS.Viewer.LeafTip>

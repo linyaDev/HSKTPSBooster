@@ -948,7 +948,7 @@ namespace HSKPerformance
 
                     var bar = new Rect(nameW, row.y + 8f, barW, rowH - 16f);
                     float fill = (float)Math.Min(1.0, n.Ms / levelMax[n.Level]);
-                    Widgets.DrawBoxSolid(new Rect(bar.x, bar.y, bar.width * fill, bar.height), methods ? CatColor(n.Cat) : CDef);
+                    Widgets.DrawBoxSolid(new Rect(bar.x, bar.y, bar.width * fill, bar.height), LeafBarColor(n, methods ? CatColor(n.Cat) : CDef));
 
                     Text.Anchor = TextAnchor.MiddleRight;
                     float nx = bar.xMax + 10f;
@@ -984,6 +984,13 @@ namespace HSKPerformance
                 Widgets.EndScrollView();
                 Text.Font = GameFont.Small;
                 if (toggled) dirty = true;
+            }
+
+            /// <summary>A method or def over 6 ms/s is red, over 3 yellow; groups add up hundreds of ms/s, so they keep their category colour.</summary>
+            static Color LeafBarColor(Node n, Color normal)
+            {
+                if (n.Leaf == null) return normal;
+                return n.Ms > 6.0 ? CAwful : n.Ms > 3.0 ? CWarn : normal;
             }
 
             string GroupTip(Node n)

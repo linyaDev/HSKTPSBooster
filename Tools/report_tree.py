@@ -312,8 +312,8 @@ class Tree{
     let h = `<div class="search"><input id="q" type="text" placeholder="Поиск: метод, мод, тип, деф..." value="${esc(this.query)}" autocomplete="off">
       <button class="btn" id="exp">Раскрыть всё</button><button class="btn" id="col">Свернуть всё</button>${this.query?`<button class="btn" id="clr" style="width:90px">Сбросить</button>`:""}</div>`;
     h += hint(this.methods
-      ? `Категория → мод → метод. Время собственное (без вложенных замеренных методов), поэтому строки можно складывать; всего ${F(this.total,1)} мс/с. Клик по методу копирует его имя. Клик по заголовку столбца меняет сортировку.`
-      : `Тип → мод → деф: на какие вещи, болезни и работы ушло время тика и кадра (код всех модов вместе); всего ${F(this.total,1)} мс/с. Клик по дефу копирует его имя.`);
+      ? `Категория → мод → метод. Время собственное (без вложенных замеренных методов), поэтому строки можно складывать; всего ${F(this.total,1)} мс/с. Клик по методу копирует его имя. Клик по заголовку столбца меняет сортировку. Полоски методов: жёлтые - больше 3 мс/с, красные - больше 6.`
+      : `Тип → мод → деф: на какие вещи, болезни и работы ушло время тика и кадра (код всех модов вместе); всего ${F(this.total,1)} мс/с. Клик по дефу копирует его имя. Полоски дефов: жёлтые - больше 3 мс/с, красные - больше 6.`);
     if(!this.vis.length){ body.innerHTML = h + `<div class="empty">${this.rows.length?"Ничего не найдено.":"В этом отчёте нет таких данных."}</div>`; this.wire(focused,pos); return; }
     const heads=[["мс/с",0],["доля",-1],["вызовов/с",1],["мкс/вызов",2],["худший, мс",3]];
     h += `<div class="scroll"><table class="t tree"><thead><tr><th class="l" style="width:40%">&nbsp;</th><th style="width:12%">&nbsp;</th>${heads.map(([t,s])=>`<th style="width:9.6%" class="${s>=0?"sort":""}${s===this.sort?" on":""}" data-sort="${s}">${t}${s===this.sort?" ▾":""}</th>`).join("")}</tr></thead><tbody>`;
@@ -324,7 +324,7 @@ class Tree{
       const t = n.leaf ? this.leafTip(n.leaf) : `${n.label}\n\nмс/с: ${F(n.ms,3)}\nвызовов/с: ${F(n.cs,0)}\nхудший, мс: ${F(n.w,3)}`;
       h += `<tr class="r ${n.lv===0?"cat":"lv"+n.lv}${n.kids&&this.isOpen(n.key)?" open":""}" data-i="${i}" data-tip="${esc(t)}" style="--c:${color}">
         <td class="name" style="padding-left:${4+n.lv*18}px"><span class="tw">${n.kids?(this.isOpen(n.key)?"▼":"▶"):""}</span>${esc(lab)}</td>
-        <td><div class="bar"><i style="width:${fill}%;background:${color}"></i></div></td>
+        <td><div class="bar"><i style="width:${fill}%;background:${n.leaf&&n.ms>6?"var(--awful)":n.leaf&&n.ms>3?"var(--warn)":color}"></i></div></td>
         <td class="ms">${F(n.ms, n.ms>=10?1:2)}</td><td>${this.total>0?F(n.ms/this.total*100,1)+"%":""}</td>
         <td>${Count(n.cs)}</td><td>${n.leaf?F(n.leaf[8],2):""}</td><td>${F(n.w,2)}</td></tr>`;
     });
