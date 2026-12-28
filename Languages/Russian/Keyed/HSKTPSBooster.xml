@@ -2,7 +2,7 @@
 <LanguageData>
 
   <HSKTPS.Experimental.Header>Я хочу больше ТПС и готов немного рискнуть. ЛЮБОЙ ЦЕНОЙ, НО БЕСПЛАТНО</HSKTPS.Experimental.Header>
-  <HSKTPS.Recording.Note>Запись производительности: Ctrl+F9, просмотр отчётов: Ctrl+F11. Остальные параметры (длительность записи, цвета карты, пороги скорости) в config.txt: {0}</HSKTPS.Recording.Note>
+  <HSKTPS.Recording.Note>Запись производительности: Ctrl+F9, просмотр отчётов: Ctrl+F11.</HSKTPS.Recording.Note>
 
   <HSKTPS.RotStorage.Label>Быстрый поиск склада для гниения</HSKTPS.RotStorage.Label>
   <HSKTPS.RotStorage.Desc>HSK Core искал склад для каждой гниющей вещи перебором всех хранилищ. Теперь это одна проверка клетки.</HSKTPS.RotStorage.Desc>
@@ -123,7 +123,7 @@
   <HSKTPS.MendingPause.Desc>MendAndRecycle ищет вещь для починки или переработки по всей карте при каждом поиске работы каждым ремесленником, даже если чинить нечего: у него нет паузы, которая есть у обычных заказов. Фикс добавляет обычную паузу: после неудачного поиска заказ не проверяется 500-600 тиков (~9 с). Как и у обычных заказов, пауза общая на заказ: если вещь не смог взять пешка с низким навыком, умелая возьмёт её на ~9 с позже. В Multiplayer всегда включено, у всех одинаково. Работает лишь с той сборкой Mending.dll, с которой проверено.</HSKTPS.MendingPause.Desc>
 
   <HSKTPS.Topic.All>Все настройки</HSKTPS.Topic.All>
-  <HSKTPS.Topic.All.Desc>Наведите курсор на любую настройку, и здесь появится её описание. Всё действует сразу, перезапуск не нужен. Остальные параметры (длительность записи, цвета карты, пороги скорости) лежат в config.txt.</HSKTPS.Topic.All.Desc>
+  <HSKTPS.Topic.All.Desc>Наведите курсор на любую настройку, и здесь появится её описание. Всё действует сразу, перезапуск не нужен.</HSKTPS.Topic.All.Desc>
   <HSKTPS.Topic.Fixes>Исправления</HSKTPS.Topic.Fixes>
   <HSKTPS.Topic.Fixes.Desc>Проверенные исправления лагов HSK. Ничего не меняют в игре, кроме скорости; включены по умолчанию.</HSKTPS.Topic.Fixes.Desc>
   <HSKTPS.Topic.FarMap>Интерактивная карта</HSKTPS.Topic.FarMap>

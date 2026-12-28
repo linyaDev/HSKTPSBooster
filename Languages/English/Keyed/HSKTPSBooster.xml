@@ -2,7 +2,7 @@
 <LanguageData>
 
   <HSKTPS.Experimental.Header>I want more TPS and I'm willing to take a little risk. AT ANY COST — BUT FOR FREE</HSKTPS.Experimental.Header>
-  <HSKTPS.Recording.Note>Performance capture: Ctrl+F9, report viewer: Ctrl+F11. Other settings (capture length, map colours, speed thresholds) are in config.txt: {0}</HSKTPS.Recording.Note>
+  <HSKTPS.Recording.Note>Performance capture: Ctrl+F9, report viewer: Ctrl+F11.</HSKTPS.Recording.Note>
 
   <HSKTPS.RotStorage.Label>Fast storage lookup for rotting items</HSKTPS.RotStorage.Label>
   <HSKTPS.RotStorage.Desc>HSK Core searched for the storage of every rotting item by scanning all stockpiles. Now it is a single cell lookup.</HSKTPS.RotStorage.Desc>
@@ -123,7 +123,7 @@
   <HSKTPS.MendingPause.Desc>MendAndRecycle searches the whole map for something to mend or recycle on every work scan of every crafter, even when there is nothing to do: it lacks the pause that ordinary bills have. The fix adds the vanilla pause: after a failed search the bill is not checked for 500-600 ticks (~9 s). As with ordinary bills, the pause is per bill: if a low-skill pawn could not take an item, a skilled one takes it up to ~9 s later. Always on in Multiplayer, the same for everyone. Works only with the Mending.dll build it was checked against.</HSKTPS.MendingPause.Desc>
 
   <HSKTPS.Topic.All>All settings</HSKTPS.Topic.All>
-  <HSKTPS.Topic.All.Desc>Hover over any setting to see its description here. Everything applies instantly, no restart needed. Other settings (capture length, map colours, speed thresholds) are in config.txt.</HSKTPS.Topic.All.Desc>
+  <HSKTPS.Topic.All.Desc>Hover over any setting to see its description here. Everything applies instantly, no restart needed.</HSKTPS.Topic.All.Desc>
   <HSKTPS.Topic.Fixes>Fixes</HSKTPS.Topic.Fixes>
   <HSKTPS.Topic.Fixes.Desc>Proven fixes for HSK lag. They change nothing in the game but its speed; on by default.</HSKTPS.Topic.Fixes.Desc>
   <HSKTPS.Topic.FarMap>Interactive map</HSKTPS.Topic.FarMap>

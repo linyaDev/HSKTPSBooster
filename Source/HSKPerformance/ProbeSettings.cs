@@ -28,13 +28,13 @@ namespace HSKPerformance
         // Icons are vanilla textures (loaded without error reporting: a missing one just leaves the row without an icon).
         static readonly TopicDef[] Topics =
         {
+            new TopicDef(Topic.Reports, "HSKTPS.Topic.Reports", "UI/Buttons/OpenStatsReport"),
+            new TopicDef(Topic.FarMap, "HSKTPS.Topic.FarMap", "UI/Buttons/ShowWorldFeatures"),
             new TopicDef(Topic.All, "HSKTPS.Topic.All", null),
             new TopicDef(Topic.Fixes, "HSKTPS.Topic.Fixes", "UI/Buttons/AutoRebuild"),
-            new TopicDef(Topic.FarMap, "HSKTPS.Topic.FarMap", "UI/Buttons/ShowWorldFeatures"),
             new TopicDef(Topic.Risky, "HSKTPS.Topic.Risky", "UI/Buttons/DevRoot/ToggleTweak"),
             new TopicDef(Topic.Temporary, "HSKTPS.Topic.Temporary", "UI/Buttons/Suspend"),
             new TopicDef(Topic.Interface, "HSKTPS.Topic.Interface", "UI/Buttons/DevRoot/ToggleLog"),
-            new TopicDef(Topic.Reports, "HSKTPS.Topic.Reports", "UI/Buttons/OpenStatsReport"),
         };
 
         const float TopRow = 34f, Gap = 12f, NavItemPad = 8f, IconSize = 26f, CheckSize = 24f;
@@ -293,7 +293,7 @@ namespace HSKPerformance
 
         void DrawReports(Ctx c)
         {
-            Note(c, "HSKTPS.Recording.Note".Translate(ProbeConfig.Dir), Color.white);
+            Note(c, "HSKTPS.Recording.Note".Translate(), Color.white);
             c.Gap(4f);
             bool autoOpen = cfg.OpenViewerAfterReport;
             Check(c, "HSKTPS.Viewer.AutoOpen", ref cfg.OpenViewerAfterReport, true);

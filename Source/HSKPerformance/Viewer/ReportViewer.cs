@@ -65,18 +65,51 @@ namespace HSKPerformance
     public sealed class Dialog_ReportViewer : Window
     {
         // ------------------------------------------------------------------ palette (same hues as Tools/report_tree.py)
-        static readonly Color CTick = new Color(0.89f, 0.59f, 0.25f);
-        static readonly Color CUpdate = new Color(0.32f, 0.75f, 0.56f);
-        static readonly Color CGui = new Color(0.43f, 0.64f, 0.90f);
-        static readonly Color CHarmony = new Color(0.71f, 0.54f, 0.85f);
-        static readonly Color CRest = new Color(0.47f, 0.51f, 0.57f);
-        static readonly Color CDef = new Color(0.43f, 0.64f, 0.90f);
-        static readonly Color CWarn = new Color(0.95f, 0.80f, 0.30f);
-        static readonly Color CBad = new Color(0.95f, 0.55f, 0.25f);
-        static readonly Color CAwful = new Color(0.92f, 0.30f, 0.28f);
-        static readonly Color CTrack = new Color(1f, 1f, 1f, 0.06f);
-        static readonly Color CGrid = new Color(1f, 1f, 1f, 0.10f);
-        static readonly Color CSoft = new Color(0.68f, 0.70f, 0.74f);
+        // Palette of the author's other mods (HSK Wealth Delta): translucent black panels that let the window theme show through,
+        // a faint outline, soft ink instead of pure white, and muted colours of matched weight. Bright red only marks real trouble.
+        static readonly Color CTick = new Color(0.55f, 0.78f, 0.45f);     // simulation: the muted green
+        static readonly Color CUpdate = new Color(0.50f, 0.64f, 0.82f);   // frame logic and drawing: steel blue
+        static readonly Color CGui = new Color(0.66f, 0.58f, 0.80f);      // interface: lavender
+        static readonly Color CHarmony = new Color(0.45f, 0.72f, 0.72f);  // Harmony patches: teal
+        static readonly Color CRest = new Color(0.42f, 0.44f, 0.47f);     // engine and GPU: gray
+        static readonly Color CDef = new Color(0.50f, 0.64f, 0.82f);
+        static readonly Color CFrame = new Color(0.50f, 0.64f, 0.82f);    // a frame in time
+        static readonly Color CWarn = new Color(0.88f, 0.74f, 0.42f);
+        static readonly Color CBad = new Color(0.90f, 0.58f, 0.40f);
+        static readonly Color CAwful = new Color(0.90f, 0.46f, 0.42f);    // the soft red
+        static readonly Color CTrack = new Color(0f, 0f, 0f, 0.30f);
+        static readonly Color CGrid = new Color(1f, 1f, 1f, 0.07f);
+        static readonly Color CSoft = new Color(0.60f, 0.62f, 0.64f);
+        static readonly Color Ink = new Color(0.85f, 0.85f, 0.85f);
+        static readonly Color PanelBg = new Color(0f, 0f, 0f, 0.35f);
+        static readonly Color RowBg = new Color(0f, 0f, 0f, 0.18f);
+        static readonly Color Outline = new Color(1f, 1f, 1f, 0.15f);
+        static readonly Color Selected = new Color(0.3f, 0.3f, 0.4f, 0.8f);
+        static readonly Color HoverBg = new Color(1f, 1f, 1f, 0.06f);
+
+        static void Panel(Rect r, Color bg)
+        {
+            Widgets.DrawBoxSolid(r, bg);
+            var c = GUI.color;
+            GUI.color = Outline;
+            Widgets.DrawBox(r, 1);
+            GUI.color = c;
+        }
+
+        /// <summary>A flat button in the Wealth Delta style: dark box, faint outline, lighter when hovered, blue-gray when selected.</summary>
+        static bool Btn(Rect r, string label, bool selected = false)
+        {
+            Panel(r, selected ? Selected : PanelBg);
+            if (!selected && Mouse.IsOver(r)) Widgets.DrawBoxSolid(r, HoverBg);
+            var anchor = Text.Anchor;
+            Text.Anchor = TextAnchor.MiddleCenter;
+            GUI.color = selected ? Color.white : Ink;
+            Widgets.Label(r.ContractedBy(6f, 0f), label.Truncate(r.width - 12f));
+            GUI.color = Ink;
+            Text.Anchor = anchor;
+            return Widgets.ButtonInvisible(r);
+        }
+
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
         static Color CatColor(string cat)
@@ -148,7 +181,7 @@ namespace HSKPerformance
             hoverText = null;
             Text.Font = GameFont.Small;
             Text.Anchor = TextAnchor.UpperLeft;
-            GUI.color = Color.white;
+            GUI.color = Ink;
             try
             {
                 float y = inRect.y;
@@ -163,26 +196,27 @@ namespace HSKPerformance
                 {
                     GUI.color = CAwful;
                     Widgets.Label(new Rect(inRect.x, y, inRect.width, 24f), "HSKTPS.Viewer.LoadFailed".Translate(data.Error));
-                    GUI.color = Color.white;
+                    GUI.color = Ink;
                     y += 24f;
                 }
                 Text.Font = GameFont.Tiny;
                 GUI.color = CSoft;
                 Widgets.Label(new Rect(inRect.x, y, inRect.width, 20f), HeaderLine());
-                GUI.color = Color.white;
+                GUI.color = Ink;
                 Text.Font = GameFont.Small;
-                y += 22f + 32f; // header line, then room for the tabs (TabDrawer draws above its rect)
+                y += 24f;
 
-                var tabs = new List<TabRecord>
-                {
-                    new TabRecord("HSKTPS.Viewer.Tab.Mods".Translate(), () => tab = Tab.Mods, tab == Tab.Mods),
-                    new TabRecord("HSKTPS.Viewer.Tab.Methods".Translate(), () => tab = Tab.Methods, tab == Tab.Methods),
-                    new TabRecord("HSKTPS.Viewer.Tab.Defs".Translate(), () => tab = Tab.Defs, tab == Tab.Defs),
-                    new TabRecord("HSKTPS.Viewer.Tab.Overview".Translate(), () => tab = Tab.Overview, tab == Tab.Overview),
-                };
+                var tabs = new[] { (Tab.Mods, "HSKTPS.Viewer.Tab.Mods"), (Tab.Methods, "HSKTPS.Viewer.Tab.Methods"), (Tab.Defs, "HSKTPS.Viewer.Tab.Defs"), (Tab.Overview, "HSKTPS.Viewer.Tab.Overview") };
+                float tabW = Math.Min(200f, inRect.width / tabs.Length);
+                for (int i = 0; i < tabs.Length; i++)
+                    if (Btn(new Rect(inRect.x + i * tabW, y, tabW - 4f, 30f), tabs[i].Item2.Translate(), tab == tabs[i].Item1) && tab != tabs[i].Item1)
+                    {
+                        tab = tabs[i].Item1;
+                        Verse.Sound.SoundStarter.PlayOneShotOnCamera(SoundDefOf.Click);
+                    }
+                y += 34f;
                 var body = new Rect(inRect.x, y, inRect.width, inRect.yMax - y);
-                Widgets.DrawMenuSection(body);
-                TabDrawer.DrawTabs(body, tabs, 220f);
+                Panel(body, new Color(0f, 0f, 0f, 0.2f));
                 body = body.ContractedBy(10f);
 
                 switch (tab)
@@ -200,12 +234,13 @@ namespace HSKPerformance
                 GUI.color = Color.white;
             }
             if (hoverText != null) DrawHoverBox(hoverText);
+            GUI.color = Color.white;
         }
 
         void DrawTopBar(Rect r)
         {
             string label = data != null ? ReportData.Label(data.Dir) : "HSKTPS.Viewer.NoReportSelected".Translate().ToString();
-            if (Widgets.ButtonText(new Rect(r.x, r.y, 300f, r.height), label + "  ▾"))
+            if (Btn(new Rect(r.x, r.y, 300f, r.height), label + "  ▼"))
             {
                 reports = ReportData.ListReports();
                 var opts = new List<FloatMenuOption>();
@@ -218,7 +253,7 @@ namespace HSKPerformance
                 Find.WindowStack.Add(new FloatMenu(opts));
             }
             float x = r.x + 308f;
-            if (Widgets.ButtonText(new Rect(x, r.y, 160f, r.height), "HSKTPS.Viewer.OpenFolder".Translate()))
+            if (Btn(new Rect(x, r.y, 160f, r.height), "HSKTPS.Viewer.OpenFolder".Translate()))
             {
                 try { Application.OpenURL(data != null ? data.Dir : ProbeConfig.Dir); } catch { }
             }
@@ -228,7 +263,7 @@ namespace HSKPerformance
             Text.Anchor = TextAnchor.MiddleLeft;
             Widgets.Label(new Rect(x, r.y, r.xMax - x, r.height), "HSKTPS.Viewer.Hotkeys".Translate());
             Text.Anchor = TextAnchor.UpperLeft;
-            GUI.color = Color.white;
+            GUI.color = Ink;
             Text.Font = GameFont.Small;
         }
 
@@ -286,7 +321,7 @@ namespace HSKPerformance
                     Widgets.Label(new Rect(0f, y, w, h), c);
                     y += h;
                 }
-                GUI.color = Color.white;
+                GUI.color = Ink;
                 Text.Font = GameFont.Small;
             }
             overviewHeight.y = y + 10f;
@@ -298,19 +333,19 @@ namespace HSKPerformance
             double p99 = data.Num("frame_p99_ms");
             var tiles = new List<(string val, string cap, Color col)>
             {
-                (F(data.Num("tps"), 0), "HSKTPS.Viewer.Tile.Tps".Translate(), Color.white),
-                (F(data.Num("fps"), 1), "HSKTPS.Viewer.Tile.Fps".Translate(), Color.white),
-                (F(data.Num("frame_avg_ms"), 1), "HSKTPS.Viewer.Tile.FrameAvg".Translate(), Color.white),
-                (F(p99, 1), "HSKTPS.Viewer.Tile.FrameP99".Translate(), double.IsNaN(p99) ? Color.white : p99 > 100 ? CAwful : p99 > 50 ? CBad : p99 > 33.4 ? CWarn : Color.white),
-                (F(data.Num("tick_avg_ms"), 2), "HSKTPS.Viewer.Tile.TickAvg".Translate(), Color.white),
-                (F(data.Num("tick_worst_ms"), 1), "HSKTPS.Viewer.Tile.TickWorst".Translate(), Color.white),
+                (F(data.Num("tps"), 0), "HSKTPS.Viewer.Tile.Tps".Translate(), Ink),
+                (F(data.Num("fps"), 1), "HSKTPS.Viewer.Tile.Fps".Translate(), Ink),
+                (F(data.Num("frame_avg_ms"), 1), "HSKTPS.Viewer.Tile.FrameAvg".Translate(), Ink),
+                (F(p99, 1), "HSKTPS.Viewer.Tile.FrameP99".Translate(), double.IsNaN(p99) ? Ink : p99 > 100 ? CAwful : p99 > 50 ? CBad : p99 > 33.4 ? CWarn : Ink),
+                (F(data.Num("tick_avg_ms"), 2), "HSKTPS.Viewer.Tile.TickAvg".Translate(), Ink),
+                (F(data.Num("tick_worst_ms"), 1), "HSKTPS.Viewer.Tile.TickWorst".Translate(), Ink),
                 (F(data.Num("overhead_ms_s"), 0), "HSKTPS.Viewer.Tile.Overhead".Translate(), CSoft),
             };
             float gap = 8f, tw = (r.width - gap * (tiles.Count - 1)) / tiles.Count;
             for (int i = 0; i < tiles.Count; i++)
             {
                 var t = new Rect(r.x + i * (tw + gap), r.y, tw, r.height);
-                Widgets.DrawBoxSolid(t, CTrack);
+                Panel(t, PanelBg);
                 Text.Font = GameFont.Medium;
                 Text.Anchor = TextAnchor.UpperCenter;
                 GUI.color = tiles[i].col;
@@ -318,7 +353,7 @@ namespace HSKPerformance
                 Text.Font = GameFont.Tiny;
                 GUI.color = CSoft;
                 Widgets.Label(new Rect(t.x + 2f, t.y + 36f, t.width - 4f, 20f), tiles[i].cap);
-                GUI.color = Color.white;
+                GUI.color = Ink;
                 Text.Anchor = TextAnchor.UpperLeft;
                 TooltipHandler.TipRegion(t, ("HSKTPS.Viewer.TileTip." + i).Translate());
             }
@@ -355,7 +390,7 @@ namespace HSKPerformance
                 var sr = new Rect(cx, bar.y, sw, bar.height);
                 Widgets.DrawBoxSolid(sr, s.Item2);
                 string txt = F(s.Item1, 1) + " ms";
-                if (Text.CalcSize(txt).x + 6f < sw) { GUI.color = new Color(0.08f, 0.08f, 0.10f); Widgets.Label(sr, txt); GUI.color = Color.white; }
+                if (Text.CalcSize(txt).x + 6f < sw) { GUI.color = new Color(0.08f, 0.08f, 0.10f); Widgets.Label(sr, txt); GUI.color = Ink; }
                 if (Mouse.IsOver(sr)) hoverText = s.Item3 + ": " + F(s.Item1, 2) + " ms (" + F(s.Item1 / total * 100, 1) + " %)";
                 cx += sw;
             }
@@ -368,7 +403,7 @@ namespace HSKPerformance
             string hint = "HSKTPS.Viewer.Budget.Hint".Translate();
             float hh = Text.CalcHeight(hint, w);
             Widgets.Label(new Rect(x, y, w, hh), hint);
-            GUI.color = Color.white;
+            GUI.color = Ink;
             Text.Font = GameFont.Small;
             return y + hh;
         }
@@ -379,7 +414,7 @@ namespace HSKPerformance
             float lw = Text.CalcSize(label).x;
             GUI.color = CSoft;
             Widgets.Label(new Rect(x + 14f, y, lw + 4f, 18f), label);
-            GUI.color = Color.white;
+            GUI.color = Ink;
             return x + 14f + lw + 16f;
         }
 
@@ -391,7 +426,7 @@ namespace HSKPerformance
             Text.Font = GameFont.Small;
             Widgets.Label(new Rect(r.x, r.y, r.width, 24f), title);
             var plot = new Rect(r.x + 44f, r.y + 26f, r.width - 48f, r.height - 26f - 16f);
-            Widgets.DrawBoxSolid(plot, CTrack);
+            Panel(plot, new Color(0f, 0f, 0f, 0.25f));
             double step = Nice(Math.Max(1e-6, maxY) / 4.0);
             top = Math.Max(step, Math.Ceiling(maxY / step) * step);
             Text.Font = GameFont.Tiny;
@@ -403,7 +438,7 @@ namespace HSKPerformance
                 Widgets.DrawBoxSolid(new Rect(plot.x, gy, plot.width, 1f), CGrid);
                 Widgets.Label(new Rect(r.x, gy - 9f, 40f, 18f), v >= 100 || step >= 1 ? v.ToString("F0", Inv) : v.ToString("0.##", Inv));
             }
-            GUI.color = Color.white;
+            GUI.color = Ink;
             Text.Anchor = TextAnchor.UpperLeft;
             Text.Font = GameFont.Small;
             return plot;
@@ -429,7 +464,7 @@ namespace HSKPerformance
                 Widgets.Label(new Rect(x - 30f, plot.yMax + 1f, 60f, 16f), t.ToString("0.#", Inv) + " s");
             }
             Text.Anchor = TextAnchor.UpperLeft;
-            GUI.color = Color.white;
+            GUI.color = Ink;
             Text.Font = GameFont.Small;
         }
 
@@ -442,7 +477,7 @@ namespace HSKPerformance
             Text.Anchor = TextAnchor.LowerRight;
             GUI.color = c;
             Widgets.Label(new Rect(plot.xMax - 160f, gy - 16f, 156f, 16f), label);
-            GUI.color = Color.white;
+            GUI.color = Ink;
             Text.Anchor = TextAnchor.UpperLeft;
             Text.Font = GameFont.Small;
         }
@@ -471,7 +506,7 @@ namespace HSKPerformance
                 if (mouseIn && mx >= plot.x + c * cw && mx < plot.x + (c + 1) * cw)
                 {
                     hovered = best;
-                    Widgets.DrawBoxSolid(new Rect(plot.x + c * cw, plot.y, Math.Max(1f, cw), plot.height), new Color(1f, 1f, 1f, 0.12f));
+                    Widgets.DrawBoxSolid(new Rect(plot.x + c * cw, plot.y, Math.Max(1f, cw), plot.height), new Color(1f, 1f, 1f, 0.10f));
                 }
             }
             return hovered;
@@ -496,11 +531,11 @@ namespace HSKPerformance
             int hov = Columns(plot, ms.Length, i => ms[i], (i, col) =>
             {
                 double v = ms[i];
-                Color c = v > 100 ? CAwful : v > 50 ? CBad : v > 33.4 ? CWarn : CGui;
+                Color c = v > 100 ? CAwful : v > 50 ? CBad : v > 33.4 ? CWarn : CFrame;
                 Widgets.DrawBoxSolid(Bar(col, top, 0, v), c);
-                if (v > top) Widgets.DrawBoxSolid(new Rect(col.x, col.y, col.width, 3f), Color.white);
+                if (v > top) Widgets.DrawBoxSolid(new Rect(col.x, col.y, col.width, 3f), Ink);
             });
-            RefLine(plot, top, 16.67, CUpdate, "16.7 ms = 60 FPS");
+            RefLine(plot, top, 16.67, CTick, "16.7 ms = 60 FPS");
             RefLine(plot, top, 33.3, CWarn, "33.3 ms = 30 FPS");
             XAxis(plot, data.FrameT.Length > 0 ? data.FrameT[data.FrameT.Length - 1] : 0);
             if (hov >= 0) hoverText = "HSKTPS.Viewer.Hover.Frame".Translate(hov + 1, F(ms[hov], 1), F(data.FrameT.Length > hov ? data.FrameT[hov] : 0, 2));
@@ -516,9 +551,9 @@ namespace HSKPerformance
             int hov = Columns(plot, tl.Count, i => tl[i].MaxFrame, (i, col) =>
             {
                 Widgets.DrawBoxSolid(Bar(col, top, 0, tl[i].MaxFrame), new Color(CBad.r, CBad.g, CBad.b, 0.45f));
-                Widgets.DrawBoxSolid(Bar(col, top, 0, tl[i].AvgFrame), CGui);
+                Widgets.DrawBoxSolid(Bar(col, top, 0, tl[i].AvgFrame), CFrame);
             });
-            RefLine(plot, top, 16.67, CUpdate, "16.7 ms = 60 FPS");
+            RefLine(plot, top, 16.67, CTick, "16.7 ms = 60 FPS");
             RefLine(plot, top, 33.3, CWarn, "33.3 ms = 30 FPS");
             XAxis(plot, tl[tl.Count - 1].T);
             if (hov >= 0) hoverText = SecondText(tl[hov]);
@@ -593,19 +628,20 @@ namespace HSKPerformance
             string hint = "HSKTPS.Viewer.Mods.Hint".Translate();
             float hh = Text.CalcHeight(hint, r.width);
             Widgets.Label(new Rect(r.x, y, r.width, hh), hint);
-            GUI.color = Color.white;
+            GUI.color = Ink;
             y += hh + 4f;
 
             const float rowH = 24f, nameW = 270f, numW = 74f;
             // header
             float barW = r.width - 16f - nameW - numW * 3 - 12f;
             Text.Anchor = TextAnchor.MiddleRight;
+            Widgets.DrawBoxSolid(new Rect(r.x, y, r.width - 16f, 20f), PanelBg);
             GUI.color = CSoft;
             float hx = r.x + nameW + barW + 8f;
             Widgets.Label(new Rect(hx, y, numW, 20f), "HSKTPS.Viewer.Col.MsS".Translate());
             Widgets.Label(new Rect(hx + numW, y, numW, 20f), "HSKTPS.Viewer.Col.Content".Translate());
             Widgets.Label(new Rect(hx + numW * 2, y, numW, 20f), "HSKTPS.Viewer.Col.Worst".Translate());
-            GUI.color = Color.white;
+            GUI.color = Ink;
             Text.Anchor = TextAnchor.UpperLeft;
             y += 20f;
 
@@ -619,8 +655,8 @@ namespace HSKPerformance
             {
                 var m = rows[i];
                 var row = new Rect(0f, i * rowH, view.width, rowH);
-                if (i % 2 == 1) Widgets.DrawBoxSolid(row, new Color(1f, 1f, 1f, 0.025f));
-                Widgets.DrawHighlightIfMouseover(row);
+                Widgets.DrawBoxSolid(row.ContractedBy(0f, 1f), RowBg);
+                if (Mouse.IsOver(row)) Widgets.DrawHighlight(row);
                 Text.Anchor = TextAnchor.MiddleLeft;
                 Widgets.Label(new Rect(row.x + 4f, row.y, nameW - 8f, rowH), m.Mod.Truncate(nameW - 8f));
                 var bar = new Rect(row.x + nameW, row.y + 5f, barW, rowH - 10f);
@@ -639,7 +675,7 @@ namespace HSKPerformance
                 GUI.color = CSoft;
                 Widgets.Label(new Rect(nx + numW, row.y, numW, rowH), m.Content > 0 ? F(m.Content, 2) : "");
                 Widgets.Label(new Rect(nx + numW * 2, row.y, numW, rowH), F(m.Worst, 2));
-                GUI.color = Color.white;
+                GUI.color = Ink;
                 Text.Anchor = TextAnchor.UpperLeft;
                 if (Mouse.IsOver(row))
                 {
@@ -666,8 +702,10 @@ namespace HSKPerformance
             var r = new Rect(mp.x + 18f, mp.y + 18f, w, h);
             if (r.xMax > windowRect.width - 20f) r.x = mp.x - w - 10f;
             if (r.yMax > windowRect.height - 20f) r.y = mp.y - h - 10f;
-            Widgets.DrawBoxSolid(r, new Color(0.08f, 0.09f, 0.11f, 0.95f));
-            Widgets.DrawBox(r);
+            Widgets.DrawBoxSolid(r, new Color(0.08f, 0.08f, 0.08f, 0.92f));
+            GUI.color = Outline;
+            Widgets.DrawBox(r, 1);
+            GUI.color = Ink;
             Widgets.Label(r.ContractedBy(6f, 5f), text);
             Text.Font = GameFont.Small;
         }
@@ -782,17 +820,17 @@ namespace HSKPerformance
                     Text.Anchor = TextAnchor.MiddleLeft;
                     Widgets.Label(new Rect(r.x + 8f, y, 300f, 28f), "HSKTPS.Viewer.Search".Translate());
                     Text.Anchor = TextAnchor.UpperLeft;
-                    GUI.color = Color.white;
+                    GUI.color = Ink;
                     Text.Font = GameFont.Small;
                 }
                 float bx = r.x + Math.Min(360f, r.width * 0.45f) + 8f;
-                if (Widgets.ButtonText(new Rect(bx, y, 120f, 28f), "HSKTPS.Viewer.ExpandAll".Translate()))
+                if (Btn(new Rect(bx, y, 120f, 28f), "HSKTPS.Viewer.ExpandAll".Translate()))
                 {
                     foreach (var row in rows) { open.Add(row.Cat); open.Add(row.Cat + "\u0001" + row.Mod); }
                     dirty = true;
                 }
-                if (Widgets.ButtonText(new Rect(bx + 126f, y, 120f, 28f), "HSKTPS.Viewer.CollapseAll".Translate())) { open.Clear(); dirty = true; }
-                if (query.Length > 0 && Widgets.ButtonText(new Rect(bx + 252f, y, 90f, 28f), "HSKTPS.Viewer.ClearSearch".Translate())) { query = ""; dirty = true; }
+                if (Btn(new Rect(bx + 126f, y, 120f, 28f), "HSKTPS.Viewer.CollapseAll".Translate())) { open.Clear(); dirty = true; }
+                if (query.Length > 0 && Btn(new Rect(bx + 252f, y, 90f, 28f), "HSKTPS.Viewer.ClearSearch".Translate())) { query = ""; dirty = true; }
                 y += 32f;
 
                 if (dirty || builtQuery != query) Rebuild();
@@ -802,7 +840,7 @@ namespace HSKPerformance
                 string hint = (methods ? "HSKTPS.Viewer.Methods.Hint" : "HSKTPS.Viewer.Defs.Hint").Translate(F(total, 1));
                 float hh = Text.CalcHeight(hint, r.width);
                 Widgets.Label(new Rect(r.x, y, r.width, hh), hint);
-                GUI.color = Color.white;
+                GUI.color = Ink;
                 y += hh + 4f;
 
                 // columns
@@ -812,6 +850,7 @@ namespace HSKPerformance
                 int[] sortOf = { 0, 0, 1, 2, 3 };
                 float hx = r.x + nameW + barW + 10f;
                 Text.Anchor = TextAnchor.MiddleRight;
+                Widgets.DrawBoxSolid(new Rect(r.x, y, r.width - 16f, 20f), PanelBg);
                 for (int i = 0; i < heads.Length; i++)
                 {
                     var hr = new Rect(hx + i * numW, y, numW, 20f);
@@ -820,7 +859,7 @@ namespace HSKPerformance
                     Widgets.Label(hr, heads[i].Translate() + (active ? " ▾" : ""));
                     if (i != 1 && Widgets.ButtonInvisible(hr)) { sortCol = sortOf[i]; dirty = true; }
                 }
-                GUI.color = Color.white;
+                GUI.color = Ink;
                 Text.Anchor = TextAnchor.UpperLeft;
                 y += 22f;
 
@@ -839,8 +878,8 @@ namespace HSKPerformance
                 {
                     var n = visible[i];
                     var row = new Rect(0f, i * rowH, view.width, rowH);
-                    if (n.Level == 0) Widgets.DrawBoxSolid(row, new Color(1f, 1f, 1f, 0.05f));
-                    Widgets.DrawHighlightIfMouseover(row);
+                    Widgets.DrawBoxSolid(row.ContractedBy(0f, 1f), n.Level == 0 ? PanelBg : RowBg);
+                    if (Mouse.IsOver(row)) Widgets.DrawHighlight(row);
                     float indent = 4f + n.Level * 18f;
                     Text.Anchor = TextAnchor.MiddleLeft;
                     Text.Font = n.Level == 0 ? GameFont.Small : GameFont.Tiny;
@@ -848,14 +887,14 @@ namespace HSKPerformance
                     {
                         bool isOpen = query.Trim().Length > 0 || open.Contains(n.Key);
                         GUI.color = CSoft;
-                        Widgets.Label(new Rect(indent, row.y, 16f, rowH), isOpen ? "▾" : "▸");
-                        GUI.color = Color.white;
+                        Widgets.Label(new Rect(indent, row.y, 16f, rowH), isOpen ? "▼" : "▶");
+                        GUI.color = Ink;
                     }
                     if (n.Level == 0) Widgets.DrawBoxSolid(new Rect(0f, row.y + 2f, 3f, rowH - 4f), methods ? CatColor(n.Cat) : CDef);
                     string label = n.Label + (n.Kids != null ? "  (" + n.Count + ")" : "");
-                    GUI.color = n.Level == 2 ? new Color(0.88f, 0.89f, 0.91f) : Color.white;
+                    GUI.color = n.Level == 0 ? Color.white : Ink;
                     Widgets.Label(new Rect(indent + 16f, row.y, nameW - indent - 16f, rowH), label.Truncate(nameW - indent - 18f));
-                    GUI.color = Color.white;
+                    GUI.color = Ink;
 
                     var bar = new Rect(nameW, row.y + 5f, barW, rowH - 10f);
                     Widgets.DrawBoxSolid(bar, CTrack);
@@ -871,7 +910,7 @@ namespace HSKPerformance
                     Widgets.Label(new Rect(nx + numW * 2, row.y, numW, rowH), F(n.CallsS, 0));
                     Widgets.Label(new Rect(nx + numW * 3, row.y, numW, rowH), n.Leaf != null ? F(n.Leaf.Us, 2) : "");
                     Widgets.Label(new Rect(nx + numW * 4, row.y, numW, rowH), F(n.Worst, 2));
-                    GUI.color = Color.white;
+                    GUI.color = Ink;
                     Text.Anchor = TextAnchor.UpperLeft;
 
                     if (Mouse.IsOver(row))
