@@ -147,10 +147,11 @@ TEMPLATE = r"""<!doctype html><html lang="ru"><head><meta charset="utf-8">
 <title>__TITLE__</title>
 <style>
   :root{
-    --bg:#1d1f20;--ink:#d9d9d9;--soft:#999ea3;--white:#fff;
+    --bg:#1d1f20;--ink:#d9d9d9;--soft:#adb3b8;--white:#fff;
     --panel:rgba(255,255,255,.05);--divider:rgba(255,255,255,.10);--outline:rgba(255,255,255,.15);
     --btn:rgba(0,0,0,.25);--sel:rgba(255,255,255,.16);--hover:rgba(255,255,255,.06);--grid:rgba(255,255,255,.07);
-    --tick:#8cc773;--upd:#80a3d1;--gui:#a894cc;--har:#73b8b8;--rest:#6b7078;--def:#80a3d1;--frame:#80a3d1;
+    --tick:#8cc773;--upd:#80a3d1;--gui:#a894cc;--har:#73b8b8;--rest:#6b7078;--def:#80a3d1;--frame:#80858c;
+    --tickf:#658c56;--updf:#5d7593;--guif:#776b90;--restf:#505459;  /* large areas: the colour 35% toward the background */
     --warn:#e0bd6b;--bad:#e69466;--awful:#e6756b;
     --sans:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
   }
@@ -201,7 +202,7 @@ TEMPLATE = r"""<!doctype html><html lang="ru"><head><meta charset="utf-8">
   .tile span{font-size:12px;color:var(--soft)}
   h3{font-size:14px;font-weight:400;margin:16px 0 4px}
   .budget{display:flex;height:26px}
-  .budget div{display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:12px;color:#141419;white-space:nowrap}
+  .budget div{display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:12px;color:#fff;white-space:nowrap}
   .chart{position:relative;margin-bottom:4px}
   .chart svg{display:block;width:100%}
   .tip{position:fixed;pointer-events:none;background:rgba(20,20,20,.92);border:1px solid var(--outline);padding:6px 8px;font-size:12px;white-space:pre-line;display:none;z-index:9;max-width:520px}
@@ -361,7 +362,8 @@ function chart(title, maxY, seconds, n, drawCol, refs, hover, legendItems){
   for(let c=0;c<cols;c++){ const a=Math.floor(c*n/cols), b=Math.max(a+1,Math.floor((c+1)*n/cols)); let best=a;
     for(let i=a+1;i<b&&i<n;i++) if(drawCol.key(i)>drawCol.key(best)) best=i;
     idx.push(best); g+=drawCol.draw(best, L+c*cw, Math.max(1,cw-gap), Y, top); }
-  for(const [v,color,lab] of refs) if(v<=top) g+=`<line x1="${L}" x2="${L+PW}" y1="${Y(v)}" y2="${Y(v)}" stroke="${color}" stroke-opacity=".55"/><text x="${L+PW-4}" y="${Y(v)-4<T+12?Y(v)+13:Y(v)-4}" text-anchor="end" fill="${color}" style="stroke:#1d1f20;stroke-width:3px;paint-order:stroke;stroke-linejoin:round">${lab}</text>`;
+  for(const [v,color,lab,left] of refs) if(v<=top){ const y=Y(v), ly=y-18<T?y+2:y-18, lw=lab.length*6.2+8, lx=left?L+4:L+PW-lw-4;
+    g+=`<line x1="${L}" x2="${L+PW}" y1="${y}" y2="${y}" stroke="${color}" stroke-opacity=".8" stroke-dasharray="5 4"/><rect x="${lx}" y="${ly}" width="${lw}" height="16" fill="rgba(20,20,23,.85)"/><text x="${lx+lw/2}" y="${ly+12}" text-anchor="middle" fill="${color}">${lab}</text>`; }
   if(seconds>0){ const s=nice(seconds/8); for(let t=0;t<=seconds+1e-6;t+=s) g+=`<text x="${L+t/seconds*PW}" y="${H-3}" text-anchor="middle">${+t.toFixed(1)} s</text>`; }
   g+=`<rect class="hov" x="0" y="${T}" width="0" height="${PH}" fill="rgba(255,255,255,.10)"/>`;
   const id="c"+Math.random().toString(36).slice(2);
@@ -391,7 +393,7 @@ function drawOverview(){
   if(!isNaN(upd)&&!isNaN(gui)&&!isNaN(rest)){
     const updOnly=Math.max(0,upd-tick), total=tick+updOnly+gui+rest;
     if(total>0){
-      const seg=[[tick,"var(--tick)","тики"],[updOnly,"var(--upd)","логика кадра"],[gui,"var(--gui)","интерфейс"],[rest,"var(--rest)","отрисовка, видеокарта, движок"]];
+      const seg=[[tick,"var(--tickf)","тики"],[updOnly,"var(--updf)","логика кадра"],[gui,"var(--guif)","интерфейс"],[rest,"var(--restf)","отрисовка, видеокарта, движок"]];
       h+=`<h3>Из чего состоит средний кадр (${F(total,1)} мс)</h3><div class="budget">${seg.filter(s=>s[0]>0).map(([v,c,l])=>`<div style="width:${v/total*100}%;background:${c}" data-tip="${esc(l+": "+F(v,2)+" ms ("+F(v/total*100,1)+" %)")}">${F(v,1)} ms</div>`).join("")}</div>`;
       h+=`<div style="margin-top:4px">${legend(seg.map(([v,c,l])=>[c,l+" "+F(v/total*100,0)+"%"]))}</div><div class="tiny">Если серая часть большая, а остальные маленькие, упор не в моды, а в отрисовку или видеокарту.</div>`;
     }
@@ -399,26 +401,27 @@ function drawOverview(){
   const tl=D.timeline, ms=D.frameMs, last=tl.length?tl[tl.length-1][0]:0;
   if(ms.length){
     const sorted=ms.slice().sort((a,b)=>a-b), cap=Math.max(20, sorted[Math.min(sorted.length-1,Math.floor(sorted.length*0.995))]*1.1);
-    h+=chart(`Время каждого кадра, мс (${ms.length} кадров; белая полоска сверху - кадр выше шкалы)`, cap, D.frameT.length?D.frameT[D.frameT.length-1]:0, ms.length,
-      {key:i=>ms[i], draw:(i,x,w,Y,top)=>{ const v=ms[i], c=v>100?"var(--awful)":v>50?"var(--bad)":v>33.4?"var(--warn)":"var(--frame)";
+    const avg=ms.reduce((a,b)=>a+b,0)/ms.length;
+    h+=chart(`Время каждого кадра, мс (${ms.length} кадров; жёлтые - вдвое дольше среднего, красные - больше 100 мс, белая полоска сверху - кадр выше шкалы)`, cap, D.frameT.length?D.frameT[D.frameT.length-1]:0, ms.length,
+      {key:i=>ms[i], draw:(i,x,w,Y,top)=>{ const v=ms[i], c=v>100?"var(--awful)":v>avg*2?"var(--warn)":"var(--frame)";
         return rect(x,w,Y(0),Y(v),c)+(v>top?rect(x,w,Y(top),Y(top)+3,"var(--ink)"):""); }},
-      [[16.67,"var(--tick)","16.7 ms = 60 FPS"],[33.3,"var(--warn)","33.3 ms = 30 FPS"]],
+      [[16.67,"var(--tick)","16.7 ms = 60 FPS",true],[33.3,"var(--soft)","33.3 ms = 30 FPS"]],
       i=>`Кадр ${i+1}: ${F(ms[i],1)} мс (на ${F(D.frameT[i]||0,2)} с записи)`);
   } else if(tl.length){
-    h+=chart("Время кадра по секундам, мс: синее - среднее, оранжевое - худший кадр", Math.max(20, Math.max(...tl.map(s=>s[4]))*1.05), last, tl.length,
+    h+=chart("Время кадра по секундам, мс: серое - среднее, оранжевое - худший кадр", Math.max(20, Math.max(...tl.map(s=>s[4]))*1.05), last, tl.length,
       {key:i=>tl[i][4], draw:(i,x,w,Y)=>rect(x,w,Y(0),Y(tl[i][4]),"rgba(230,148,102,.45)")+rect(x,w,Y(0),Y(tl[i][3]),"var(--frame)")},
-      [[16.67,"var(--tick)","16.7 ms = 60 FPS"],[33.3,"var(--warn)","33.3 ms = 30 FPS"]], i=>secondText(tl[i]));
+      [[16.67,"var(--tick)","16.7 ms = 60 FPS",true],[33.3,"var(--soft)","33.3 ms = 30 FPS"]], i=>secondText(tl[i]));
   }
   if(tl.length){
     h+=chart("Тиков за каждую секунду", Math.max(60, Math.max(...tl.map(s=>s[1])))*1.05, last, tl.length,
-      {key:i=>-tl[i][1], draw:(i,x,w,Y)=>rect(x,w,Y(0),Y(tl[i][1]),"var(--tick)")},
+      {key:i=>-tl[i][1], draw:(i,x,w,Y)=>rect(x,w,Y(0),Y(tl[i][1]),"var(--tickf)")},
       [[60,"var(--soft)","60 TPS = 1x"]], i=>secondText(tl[i]));
     h+=chart("На что ушла каждая секунда, мс", Math.max(100, Math.max(...tl.map(s=>Math.max(s[6],s[5])+s[7]))*1.05), last, tl.length,
       {key:i=>tl[i][6]+tl[i][7], draw:(i,x,w,Y)=>{ const s=tl[i], tk=s[5], up=Math.max(0,s[6]-s[5]);
-        let g=rect(x,w,Y(0),Y(tk),"var(--tick)")+rect(x,w,Y(tk),Y(tk+up),"var(--upd)")+rect(x,w,Y(tk+up),Y(tk+up+s[7]),"var(--gui)");
-        if(s[10]>0) g+=rect(x,w,4,8,"var(--awful)"); else if(s[9]>0) g+=rect(x,w,4,7,"var(--warn)"); return g; }},
+        let g=rect(x,w,Y(0),Y(tk),"var(--tickf)")+rect(x,w,Y(tk),Y(tk+up),"var(--updf)")+rect(x,w,Y(tk+up),Y(tk+up+s[7]),"var(--guif)");
+        if(s[10]>0) g+=rect(x,w,4,8,"var(--awful)"); return g; }},
       [[1000,"var(--soft)","1000 ms = вся секунда"]], i=>secondText(tl[i]),
-      [["var(--tick)","тики"],["var(--upd)","логика кадра"],["var(--gui)","интерфейс"],["var(--awful)","полная сборка мусора (GC2)"]]);
+      [["var(--tickf)","тики"],["var(--updf)","логика кадра"],["var(--guif)","интерфейс"],["var(--awful)","полная сборка мусора (GC2)"]]);
   }
   if(D.context.length) h+=`<h3>Состояние игры в начале записи</h3><div class="ctx">${D.context.map(c=>`<div>${esc(c)}</div>`).join("")}</div>`;
   body.innerHTML = h || `<div class="empty">В этом отчёте нет таких данных.</div>`;

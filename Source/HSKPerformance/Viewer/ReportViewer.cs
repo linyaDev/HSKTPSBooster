@@ -73,12 +73,12 @@ namespace HSKPerformance
         static readonly Color CHarmony = new Color(0.45f, 0.72f, 0.72f);  // Harmony patches: teal
         static readonly Color CRest = new Color(0.42f, 0.44f, 0.47f);     // engine and GPU: gray
         static readonly Color CDef = new Color(0.50f, 0.64f, 0.82f);
-        static readonly Color CFrame = new Color(0.50f, 0.64f, 0.82f);    // a frame in time
+        static readonly Color CFrame = new Color(0.50f, 0.52f, 0.55f);    // an ordinary frame: neutral, so only the spikes stand out
         static readonly Color CWarn = new Color(0.88f, 0.74f, 0.42f);
         static readonly Color CBad = new Color(0.90f, 0.58f, 0.40f);
         static readonly Color CAwful = new Color(0.90f, 0.46f, 0.42f);    // the soft red
         static readonly Color CGrid = new Color(1f, 1f, 1f, 0.07f);
-        static readonly Color CSoft = new Color(0.60f, 0.62f, 0.64f);
+        static readonly Color CSoft = new Color(0.68f, 0.70f, 0.72f);     // secondary text: axes, legends, dimmed columns
         static readonly Color Ink = new Color(0.85f, 0.85f, 0.85f);
         // Surfaces are light overlays on the window background: stacking black layers made the tabs dark and tiring to read.
         static readonly Color PanelBg = new Color(1f, 1f, 1f, 0.05f);     // tiles, table headers, category rows
@@ -90,6 +90,9 @@ namespace HSKPerformance
         static readonly Color Outline = new Color(1f, 1f, 1f, 0.15f);
         static readonly Color Selected = new Color(1f, 1f, 1f, 0.16f);   // neutral, no blue tint: it clashed with the bar colours
         static readonly Color HoverBg = new Color(1f, 1f, 1f, 0.06f);
+
+        /// <summary>A category colour for large filled areas (chart columns, the budget bar): darker and calmer than the thin table bars.</summary>
+        static Color Fill(Color c) { return Color.Lerp(c, WindowBg, 0.35f); }
 
         static void Panel(Rect r, Color bg)
         {
@@ -208,7 +211,9 @@ namespace HSKPerformance
         public override void DoWindowContents(Rect inRect)
         {
             hoverText = null;
-            Widgets.DrawBoxSolid(new Rect(inRect.x - 10f, inRect.y - 10f, inRect.width + 20f, inRect.height + 20f), WindowBg);
+            // The window clips its contents to inRect, so the graphite fills exactly inRect: keep the content off its edges.
+            Widgets.DrawBoxSolid(inRect, WindowBg);
+            inRect = inRect.ContractedBy(12f);
             Text.Font = GameFont.Small;
             Text.Anchor = TextAnchor.UpperLeft;
             GUI.color = Ink;
@@ -418,16 +423,16 @@ namespace HSKPerformance
                 float sw = (float)(s.Item1 / total) * bar.width;
                 if (sw <= 0f) continue;
                 var sr = new Rect(cx, bar.y, sw, bar.height);
-                Widgets.DrawBoxSolid(sr, s.Item2);
+                Widgets.DrawBoxSolid(sr, Fill(s.Item2));
                 string txt = F(s.Item1, 1) + " ms";
-                if (Text.CalcSize(txt).x + 6f < sw) { GUI.color = new Color(0.08f, 0.08f, 0.10f); Widgets.Label(sr, txt); GUI.color = Ink; }
+                if (Text.CalcSize(txt).x + 6f < sw) { GUI.color = Color.white; Widgets.Label(sr, txt); GUI.color = Ink; }
                 if (Mouse.IsOver(sr)) hoverText = s.Item3 + ": " + F(s.Item1, 2) + " ms (" + F(s.Item1 / total * 100, 1) + " %)";
                 cx += sw;
             }
             Text.Anchor = TextAnchor.UpperLeft;
             y += 30f;
             float lx = x;
-            foreach (var s in seg) lx = Legend(lx, y, s.Item2, s.Item3 + " " + F(s.Item1 / total * 100, 0) + "%");
+            foreach (var s in seg) lx = Legend(lx, y, Fill(s.Item2), s.Item3 + " " + F(s.Item1 / total * 100, 0) + "%");
             y += 18f;
             GUI.color = CSoft;
             string hint = "HSKTPS.Viewer.Budget.Hint".Translate();
@@ -498,15 +503,21 @@ namespace HSKPerformance
             Text.Font = GameFont.Small;
         }
 
-        void RefLine(Rect plot, double top, double v, Color c, string label)
+        /// <summary>A dashed reference line with its label on a dark plate, at the right end of the plot (or the left, so two close lines do not overlap).</summary>
+        void RefLine(Rect plot, double top, double v, Color c, string label, bool left = false)
         {
             if (v > top) return;
             float gy = plot.yMax - (float)(v / top) * plot.height;
-            Widgets.DrawBoxSolid(new Rect(plot.x, gy, plot.width, 1f), new Color(c.r, c.g, c.b, 0.55f));
+            var line = new Color(c.r, c.g, c.b, 0.8f);
+            for (float x = plot.x; x < plot.xMax; x += 9f) Widgets.DrawBoxSolid(new Rect(x, gy, Math.Min(5f, plot.xMax - x), 1f), line);
             Text.Font = GameFont.Tiny;
-            Text.Anchor = TextAnchor.LowerRight;
+            float lw = Text.CalcSize(label).x + 8f;
+            float ly = gy - 18f < plot.y ? gy + 2f : gy - 18f;
+            var lr = new Rect(left ? plot.x + 4f : plot.xMax - lw - 4f, ly, lw, 16f);
+            Widgets.DrawBoxSolid(lr, new Color(0.08f, 0.08f, 0.09f, 0.85f));
+            Text.Anchor = TextAnchor.MiddleCenter;
             GUI.color = c;
-            Widgets.Label(new Rect(plot.xMax - 160f, gy - 16f, 156f, 16f), label);
+            Widgets.Label(lr, label);
             GUI.color = Ink;
             Text.Anchor = TextAnchor.UpperLeft;
             Text.Font = GameFont.Small;
@@ -558,15 +569,19 @@ namespace HSKPerformance
             double cap = Math.Max(20.0, sorted[Math.Min(sorted.Length - 1, (int)(sorted.Length * 0.995))] * 1.1);
             double top;
             var plot = ChartFrame(r, "HSKTPS.Viewer.Chart.Frames".Translate(ms.Length), cap, out top);
+            // what counts as a spike depends on the speed (55 ms frames are normal on Ultrafast), so it is twice this recording's average
+            double avg = 0;
+            foreach (var f in ms) avg += f;
+            avg /= ms.Length;
             int hov = Columns(plot, ms.Length, i => ms[i], (i, col) =>
             {
                 double v = ms[i];
-                Color c = v > 100 ? CAwful : v > 50 ? CBad : v > 33.4 ? CWarn : CFrame;
+                Color c = v > 100 ? CAwful : v > avg * 2 ? CWarn : CFrame;
                 Widgets.DrawBoxSolid(Bar(col, top, 0, v), c);
                 if (v > top) Widgets.DrawBoxSolid(new Rect(col.x, col.y, col.width, 3f), Ink);
             });
-            RefLine(plot, top, 16.67, CTick, "16.7 ms = 60 FPS");
-            RefLine(plot, top, 33.3, CWarn, "33.3 ms = 30 FPS");
+            RefLine(plot, top, 16.67, CTick, "16.7 ms = 60 FPS", true);
+            RefLine(plot, top, 33.3, CSoft, "33.3 ms = 30 FPS");
             XAxis(plot, data.FrameT.Length > 0 ? data.FrameT[data.FrameT.Length - 1] : 0);
             if (hov >= 0) hoverText = "HSKTPS.Viewer.Hover.Frame".Translate(hov + 1, F(ms[hov], 1), F(data.FrameT.Length > hov ? data.FrameT[hov] : 0, 2));
             return r.yMax;
@@ -583,8 +598,8 @@ namespace HSKPerformance
                 Widgets.DrawBoxSolid(Bar(col, top, 0, tl[i].MaxFrame), new Color(CBad.r, CBad.g, CBad.b, 0.45f));
                 Widgets.DrawBoxSolid(Bar(col, top, 0, tl[i].AvgFrame), CFrame);
             });
-            RefLine(plot, top, 16.67, CTick, "16.7 ms = 60 FPS");
-            RefLine(plot, top, 33.3, CWarn, "33.3 ms = 30 FPS");
+            RefLine(plot, top, 16.67, CTick, "16.7 ms = 60 FPS", true);
+            RefLine(plot, top, 33.3, CSoft, "33.3 ms = 30 FPS");
             XAxis(plot, tl[tl.Count - 1].T);
             if (hov >= 0) hoverText = SecondText(tl[hov]);
             return r.yMax;
@@ -597,7 +612,7 @@ namespace HSKPerformance
             double top;
             var plot = ChartFrame(r, "HSKTPS.Viewer.Chart.Tps".Translate(), max * 1.05, out top);
             int hov = Columns(plot, tl.Count, i => -tl[i].Ticks /* the slowest second wins when squeezed */, (i, col) =>
-                Widgets.DrawBoxSolid(Bar(col, top, 0, tl[i].Ticks), CTick));
+                Widgets.DrawBoxSolid(Bar(col, top, 0, tl[i].Ticks), Fill(CTick)));
             RefLine(plot, top, 60, CSoft, "60 TPS = 1x");
             XAxis(plot, tl[tl.Count - 1].T);
             if (hov >= 0) hoverText = SecondText(tl[hov]);
@@ -614,20 +629,20 @@ namespace HSKPerformance
             {
                 var s = tl[i];
                 double tick = s.TickMs, upd = Math.Max(0, s.UpdateMs - s.TickMs);
-                Widgets.DrawBoxSolid(Bar(col, top, 0, tick), CTick);
-                Widgets.DrawBoxSolid(Bar(col, top, tick, tick + upd), CUpdate);
-                Widgets.DrawBoxSolid(Bar(col, top, tick + upd, tick + upd + s.GuiMs), CGui);
+                Widgets.DrawBoxSolid(Bar(col, top, 0, tick), Fill(CTick));
+                Widgets.DrawBoxSolid(Bar(col, top, tick, tick + upd), Fill(CUpdate));
+                Widgets.DrawBoxSolid(Bar(col, top, tick + upd, tick + upd + s.GuiMs), Fill(CGui));
+                // only the full collection is marked: small ones (GC1) happen nearly every second and drew a solid line; they are in the tooltip
                 if (s.Gc2 > 0) Widgets.DrawBoxSolid(new Rect(col.x, col.y, col.width, 4f), CAwful);
-                else if (s.Gc1 > 0) Widgets.DrawBoxSolid(new Rect(col.x, col.y, col.width, 3f), CWarn);
             });
             RefLine(plot, top, 1000, CSoft, "1000 ms = " + "HSKTPS.Viewer.WholeSecond".Translate());
             XAxis(plot, tl[tl.Count - 1].T);
             float ly = r.yMax + 2f;
             Text.Font = GameFont.Tiny;
             float lx = plot.x;
-            lx = Legend(lx, ly, CTick, "HSKTPS.Viewer.Budget.Ticks".Translate());
-            lx = Legend(lx, ly, CUpdate, "HSKTPS.Viewer.Budget.Update".Translate());
-            lx = Legend(lx, ly, CGui, "HSKTPS.Viewer.Budget.Gui".Translate());
+            lx = Legend(lx, ly, Fill(CTick), "HSKTPS.Viewer.Budget.Ticks".Translate());
+            lx = Legend(lx, ly, Fill(CUpdate), "HSKTPS.Viewer.Budget.Update".Translate());
+            lx = Legend(lx, ly, Fill(CGui), "HSKTPS.Viewer.Budget.Gui".Translate());
             lx = Legend(lx, ly, CAwful, "HSKTPS.Viewer.Gc2".Translate());
             Text.Font = GameFont.Small;
             if (hov >= 0) hoverText = SecondText(tl[hov]);

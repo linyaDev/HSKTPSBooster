@@ -78,8 +78,8 @@
   <HSKTPS.Viewer.Budget.Rest>отрисовка, видеокарта, движок</HSKTPS.Viewer.Budget.Rest>
   <HSKTPS.Viewer.Budget.Hint>Если серая часть большая, а остальные маленькие, упор не в моды, а в отрисовку или видеокарту.</HSKTPS.Viewer.Budget.Hint>
 
-  <HSKTPS.Viewer.Chart.Frames>Время каждого кадра, мс ({0} кадров; белая полоска сверху - кадр выше шкалы)</HSKTPS.Viewer.Chart.Frames>
-  <HSKTPS.Viewer.Chart.FramesFallback>Время кадра по секундам, мс: синее - среднее, оранжевое - худший кадр</HSKTPS.Viewer.Chart.FramesFallback>
+  <HSKTPS.Viewer.Chart.Frames>Время каждого кадра, мс ({0} кадров; жёлтые - вдвое дольше среднего, красные - больше 100 мс, белая полоска сверху - кадр выше шкалы)</HSKTPS.Viewer.Chart.Frames>
+  <HSKTPS.Viewer.Chart.FramesFallback>Время кадра по секундам, мс: серое - среднее, оранжевое - худший кадр</HSKTPS.Viewer.Chart.FramesFallback>
   <HSKTPS.Viewer.Chart.Tps>Тиков за каждую секунду</HSKTPS.Viewer.Chart.Tps>
   <HSKTPS.Viewer.Chart.Load>На что ушла каждая секунда, мс</HSKTPS.Viewer.Chart.Load>
   <HSKTPS.Viewer.WholeSecond>вся секунда</HSKTPS.Viewer.WholeSecond>

@@ -78,8 +78,8 @@
   <HSKTPS.Viewer.Budget.Rest>rendering, GPU, engine</HSKTPS.Viewer.Budget.Rest>
   <HSKTPS.Viewer.Budget.Hint>If the grey part is large and the others are small, the limit is rendering or the graphics card, not mods.</HSKTPS.Viewer.Budget.Hint>
 
-  <HSKTPS.Viewer.Chart.Frames>Time of every frame, ms ({0} frames; a white cap marks a frame above the scale)</HSKTPS.Viewer.Chart.Frames>
-  <HSKTPS.Viewer.Chart.FramesFallback>Frame time per second, ms: blue - average, orange - worst frame</HSKTPS.Viewer.Chart.FramesFallback>
+  <HSKTPS.Viewer.Chart.Frames>Time of every frame, ms ({0} frames; yellow - twice the average or more, red - over 100 ms, a white cap marks a frame above the scale)</HSKTPS.Viewer.Chart.Frames>
+  <HSKTPS.Viewer.Chart.FramesFallback>Frame time per second, ms: gray - average, orange - worst frame</HSKTPS.Viewer.Chart.FramesFallback>
   <HSKTPS.Viewer.Chart.Tps>Ticks in each second</HSKTPS.Viewer.Chart.Tps>
   <HSKTPS.Viewer.Chart.Load>Where each second went, ms</HSKTPS.Viewer.Chart.Load>
   <HSKTPS.Viewer.WholeSecond>the whole second</HSKTPS.Viewer.WholeSecond>
