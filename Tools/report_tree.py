@@ -297,8 +297,9 @@ class Tree{
       if(q && ![r[2],r[1],r[4],r[3],r[5]].some(s=>s&&s.toLowerCase().includes(q))) continue;
       let c=byCat.get(r[0]); if(!c){ c={key:r[0],label:this.methods?(CATLABEL[r[0]]||r[0]):r[0],cat:r[0],lv:0,kids:[],ms:0,cs:0,w:0,n:0}; byCat.set(r[0],c); roots.push(c); }
       const mk=r[0]+"\u0001"+r[1]; let m=byMod.get(mk); if(!m){ m={key:mk,label:r[1],cat:r[0],lv:1,kids:[],ms:0,cs:0,w:0,n:0}; byMod.set(mk,m); c.kids.push(m); }
-      m.kids.push({label:r[2],cat:r[0],lv:2,leaf:r,ms:r[6],cs:r[7],w:r[9]});
-      for(const n of [m,c]){ n.ms+=r[6]; n.cs+=r[7]; n.w=Math.max(n.w,r[9]); n.n++; }
+      const heat=r[6]>6?2:r[6]>3?1:0;   // a group takes its hottest method's colour
+      m.kids.push({label:r[2],cat:r[0],lv:2,leaf:r,ms:r[6],cs:r[7],w:r[9],heat});
+      for(const n of [m,c]){ n.ms+=r[6]; n.cs+=r[7]; n.w=Math.max(n.w,r[9]); n.n++; n.heat=Math.max(n.heat||0,heat); }
     }
     const cmp=(a,b)=>this.key(b)-this.key(a);
     roots.sort(cmp); for(const c of roots){ c.kids.sort(cmp); for(const m of c.kids) m.kids.sort(cmp); }
@@ -312,8 +313,8 @@ class Tree{
     let h = `<div class="search"><input id="q" type="text" placeholder="Поиск: метод, мод, тип, деф..." value="${esc(this.query)}" autocomplete="off">
       <button class="btn" id="exp">Раскрыть всё</button><button class="btn" id="col">Свернуть всё</button>${this.query?`<button class="btn" id="clr" style="width:90px">Сбросить</button>`:""}</div>`;
     h += hint(this.methods
-      ? `Категория → мод → метод. Время собственное (без вложенных замеренных методов), поэтому строки можно складывать; всего ${F(this.total,1)} мс/с. Клик по методу копирует его имя. Клик по заголовку столбца меняет сортировку. Полоски методов: жёлтые - больше 3 мс/с, красные - больше 6.`
-      : `Тип → мод → деф: на какие вещи, болезни и работы ушло время тика и кадра (код всех модов вместе); всего ${F(this.total,1)} мс/с. Клик по дефу копирует его имя. Полоски дефов: жёлтые - больше 3 мс/с, красные - больше 6.`);
+      ? `Категория → мод → метод. Время собственное (без вложенных замеренных методов), поэтому строки можно складывать; всего ${F(this.total,1)} мс/с. Клик по методу копирует его имя. Клик по заголовку столбца меняет сортировку. Полоски методов: жёлтые - больше 3 мс/с, красные - больше 6; категория и мод берут цвет самого дорогого метода внутри.`
+      : `Тип → мод → деф: на какие вещи, болезни и работы ушло время тика и кадра (код всех модов вместе); всего ${F(this.total,1)} мс/с. Клик по дефу копирует его имя. Полоски дефов: жёлтые - больше 3 мс/с, красные - больше 6; тип и мод берут цвет самого дорогого дефа внутри.`);
     if(!this.vis.length){ body.innerHTML = h + `<div class="empty">${this.rows.length?"Ничего не найдено.":"В этом отчёте нет таких данных."}</div>`; this.wire(focused,pos); return; }
     const heads=[["мс/с",0],["доля",-1],["вызовов/с",1],["мкс/вызов",2],["худший, мс",3]];
     h += `<div class="scroll"><table class="t tree"><thead><tr><th class="l" style="width:40%">&nbsp;</th><th style="width:12%">&nbsp;</th>${heads.map(([t,s])=>`<th style="width:9.6%" class="${s>=0?"sort":""}${s===this.sort?" on":""}" data-sort="${s}">${t}${s===this.sort?" ▾":""}</th>`).join("")}</tr></thead><tbody>`;
@@ -324,7 +325,7 @@ class Tree{
       const t = n.leaf ? this.leafTip(n.leaf) : `${n.label}\n\nмс/с: ${F(n.ms,3)}\nвызовов/с: ${F(n.cs,0)}\nхудший, мс: ${F(n.w,3)}`;
       h += `<tr class="r ${n.lv===0?"cat":"lv"+n.lv}${n.kids&&this.isOpen(n.key)?" open":""}" data-i="${i}" data-tip="${esc(t)}" style="--c:${color}">
         <td class="name" style="padding-left:${4+n.lv*18}px"><span class="tw">${n.kids?(this.isOpen(n.key)?"▼":"▶"):""}</span>${esc(lab)}</td>
-        <td><div class="bar"><i style="width:${fill}%;background:${n.leaf&&n.ms>6?"var(--awful)":n.leaf&&n.ms>3?"var(--warn)":color}"></i></div></td>
+        <td><div class="bar"><i style="width:${fill}%;background:${n.heat===2?"var(--awful)":n.heat===1?"var(--warn)":color}"></i></div></td>
         <td class="ms">${F(n.ms, n.ms>=10?1:2)}</td><td>${this.total>0?F(n.ms/this.total*100,1)+"%":""}</td>
         <td>${Count(n.cs)}</td><td>${n.leaf?F(n.leaf[8],2):""}</td><td>${F(n.w,2)}</td></tr>`;
     });

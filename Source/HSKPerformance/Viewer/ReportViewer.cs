@@ -765,6 +765,7 @@ namespace HSKPerformance
                 public ReportData.Row Leaf;
                 public double Ms, CallsS, Worst;
                 public int Count;
+                public int Heat;            // 0 normal, 1 a method over 3 ms/s, 2 over 6; a group takes its hottest method's
                 public List<Node> Kids;
             }
 
@@ -825,7 +826,8 @@ namespace HSKPerformance
                     }
                     var leaf = new Node { Key = mk + "\u0001" + r.Name + "\u0001" + r.Extra, Label = r.Name, Cat = r.Cat, Level = 2, Leaf = r, Ms = r.Ms, CallsS = r.CallsS, Worst = r.Worst, Count = 1 };
                     m.Kids.Add(leaf);
-                    foreach (var n in new[] { m, c }) { n.Ms += r.Ms; n.CallsS += r.CallsS; n.Worst = Math.Max(n.Worst, r.Worst); n.Count++; }
+                    leaf.Heat = r.Ms > 6.0 ? 2 : r.Ms > 3.0 ? 1 : 0;
+                    foreach (var n in new[] { m, c }) { n.Ms += r.Ms; n.CallsS += r.CallsS; n.Worst = Math.Max(n.Worst, r.Worst); n.Count++; n.Heat = Math.Max(n.Heat, leaf.Heat); }
                 }
                 Comparison<Node> cmp = (a, b) => SortKey(b).CompareTo(SortKey(a));
                 roots.Sort(cmp);
@@ -986,11 +988,10 @@ namespace HSKPerformance
                 if (toggled) dirty = true;
             }
 
-            /// <summary>A method or def over 6 ms/s is red, over 3 yellow; groups add up hundreds of ms/s, so they keep their category colour.</summary>
+            /// <summary>A method or def over 6 ms/s is red, over 3 yellow; a category or mod takes the colour of its hottest method, so the way to it shows while collapsed.</summary>
             static Color LeafBarColor(Node n, Color normal)
             {
-                if (n.Leaf == null) return normal;
-                return n.Ms > 6.0 ? CAwful : n.Ms > 3.0 ? CWarn : normal;
+                return n.Heat == 2 ? CAwful : n.Heat == 1 ? CWarn : normal;
             }
 
             string GroupTip(Node n)
