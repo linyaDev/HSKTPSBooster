@@ -65,7 +65,7 @@ namespace HSKPerformance
         string Switches()
         {
             bool[] b = { cfg.FixRotStorage, cfg.FixFarMap, cfg.FixPawnEffects, cfg.FixMothballHediffs, cfg.MarkerBadges, cfg.FixCameraCache, cfg.ShowFpsTps, cfg.LogVerbose,
-                cfg.FixSurvivalToolCache, cfg.FixStatCache, cfg.FixStratumRoofDirty, cfg.FixMendingBillPause };
+                cfg.FixSurvivalToolCache, cfg.FixStatCache, cfg.FixStratumRoofDirty, cfg.FixMendingBillPause, cfg.FixShieldStation };
             var c = new char[b.Length];
             for (int i = 0; i < b.Length; i++) c[i] = b[i] ? '1' : '0';
             return new string(c);
@@ -132,7 +132,7 @@ namespace HSKPerformance
             cfg.FixRotStorage = d.FixRotStorage; cfg.FixPawnEffects = d.FixPawnEffects; cfg.FixMothballHediffs = d.FixMothballHediffs;
             cfg.FixFarMap = d.FixFarMap; cfg.FarMapPx = d.FarMapPx; cfg.MarkerBadges = d.MarkerBadges; cfg.FixCameraCache = d.FixCameraCache;
             cfg.FixSurvivalToolCache = d.FixSurvivalToolCache; cfg.FixStatCache = d.FixStatCache;
-            cfg.FixStratumRoofDirty = d.FixStratumRoofDirty; cfg.FixMendingBillPause = d.FixMendingBillPause;
+            cfg.FixStratumRoofDirty = d.FixStratumRoofDirty; cfg.FixMendingBillPause = d.FixMendingBillPause; cfg.FixShieldStation = d.FixShieldStation;
             cfg.ShowFpsTps = d.ShowFpsTps; cfg.LogVerbose = d.LogVerbose; cfg.OpenViewerAfterReport = d.OpenViewerAfterReport;
             FarMap.ThresholdPx = cfg.FarMapPx;
             MultiplayerPolicy.Apply(cfg);
@@ -238,6 +238,13 @@ namespace HSKPerformance
             Check(c, "HSKTPS.RotStorage", ref cfg.FixRotStorage, !Locked);
             Check(c, "HSKTPS.PawnEffects", ref cfg.FixPawnEffects, !Locked);
             Check(c, "HSKTPS.Mothball", ref cfg.FixMothballHediffs, !Locked);
+            if (ShieldStationFix.Installed)
+                Check(c, "HSKTPS.ShieldStation", ref cfg.FixShieldStation, !Locked);
+            else
+            {
+                bool off = false;
+                Check(c, "HSKTPS.ShieldStation", ref off, false, note: "HSKTPS.StratumRoof.Unavailable".Translate(ShieldStationFix.NotInstalledReason ?? "").ToString().Trim());
+            }
         }
 
         void DrawFarMap(Ctx c)

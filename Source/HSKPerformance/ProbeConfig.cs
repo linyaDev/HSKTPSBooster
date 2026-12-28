@@ -70,6 +70,7 @@ namespace HSKPerformance
         public string MarkerDronePrefixes = "Drone,AIRobot_";   // race defName prefixes (comma separated) that get the pale drone fill
         public bool FixPawnEffects = true;
         public float PawnEffectsMinSpeed = 3f;
+        public bool FixShieldStation = true;  // HSK Core nanite shield station: find nearby player pawns without walking every container of the map
         public bool FixMothballHediffs = true; // let world pawns with these chronic hediffs be mothballed (see PerfFixes)
         // defNames, a trailing * means "starts with". Mothballing only freezes a pawn (age and records keep counting, hediffs stop progressing).
         public string[] MothballHediffs = { "DimonSever000_*", "Malnutrition", "GeneticDrugNeed", "HemogenCraving" };
@@ -137,6 +138,7 @@ namespace HSKPerformance
                     "fix_stat_cache_ticks=" + FixStatCacheTicks.ToString(CultureInfo.InvariantCulture) + "\n" +
                     "fix_stratum_roof_redraw=" + B(FixStratumRoofDirty) + "\n" +
                     "fix_mending_search_pause=" + B(FixMendingBillPause) + "\n" +
+                    "fix_shield_station=" + B(FixShieldStation) + "\n" +
                     "stat_cache_stats=" + StatCacheStats + "\n" +
                     "marker_colonist=" + MarkerColonist + "\n" +
                     "marker_predator=" + MarkerPredator + "\n" +
@@ -274,6 +276,7 @@ namespace HSKPerformance
                         case "fix_stat_cache": case "fix_comfy_temp_cache": if (bool.TryParse(v, out b)) c.FixStatCache = b; break;
                         case "fix_stat_cache_ticks": case "fix_comfy_temp_cache_ticks": if (int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out n) && n >= 2) c.FixStatCacheTicks = n; break;
                         case "fix_stratum_roof_redraw": if (bool.TryParse(v, out b)) c.FixStratumRoofDirty = b; break;
+                        case "fix_shield_station": if (bool.TryParse(v, out b)) c.FixShieldStation = b; break;
                         case "fix_mending_search_pause": if (bool.TryParse(v, out b)) c.FixMendingBillPause = b; break;
                         case "stat_cache_stats": if (v.Length > 0) c.StatCacheStats = v; break;
                         case "marker_colonist": c.MarkerColonist = v; break;

@@ -21,6 +21,7 @@ namespace HSKPerformance
             cfg.LogVerbose = defaults.LogVerbose;
             cfg.FixSurvivalToolCache = defaults.FixSurvivalToolCache;
             cfg.FixStatCache = defaults.FixStatCache;
+            cfg.FixShieldStation = defaults.FixShieldStation;         // changes which pawns get charged, every side must agree
             cfg.FixMendingBillPause = defaults.FixMendingBillPause;   // changes job choice, every side must agree (the pack pins the same Mending.dll for all)
             // which hediffs let world pawns be mothballed decides which of them tick, so every side needs the same list
             cfg.MothballHediffs = defaults.MothballHediffs;

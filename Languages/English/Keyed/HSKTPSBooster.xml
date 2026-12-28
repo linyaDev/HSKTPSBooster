@@ -140,4 +140,6 @@
   <HSKTPS.Settings.Reset.Desc>Returns every switch of this window and the interactive map threshold to the defaults. Colours, lists and the rest of config.txt are left as they are.</HSKTPS.Settings.Reset.Desc>
   <HSKTPS.Settings.ResetConfirm>Return every HSK TPS Booster switch to its default?</HSKTPS.Settings.ResetConfirm>
   <HSKTPS.Settings.LockedInMultiplayer>Fixed at the default in Multiplayer: it changes which job is picked, and every player must pick the same.</HSKTPS.Settings.LockedInMultiplayer>
+  <HSKTPS.ShieldStation.Label>Fast pawn search for the nanite shield station</HSKTPS.ShieldStation.Label>
+  <HSKTPS.ShieldStation.Desc>With charging on, HSK Core's nanite shield station looks for colonists within 2 cells every 10 ticks and walks the contents of every storage on the map for it (about 7 ms/s per station). Now the same pawns come from the list of pawns on the map, in the same order. One difference: shields of pawns inside a casket or pod next to the station, or of a downed pawn being carried past it, are not charged. The first 100 searches are compared with the original; on a mismatch the fix switches itself off. If HSK Core fixes this itself, the fix does not install.</HSKTPS.ShieldStation.Desc>
 </LanguageData>
