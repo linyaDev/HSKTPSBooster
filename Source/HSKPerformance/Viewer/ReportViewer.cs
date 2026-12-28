@@ -77,13 +77,15 @@ namespace HSKPerformance
         static readonly Color CWarn = new Color(0.88f, 0.74f, 0.42f);
         static readonly Color CBad = new Color(0.90f, 0.58f, 0.40f);
         static readonly Color CAwful = new Color(0.90f, 0.46f, 0.42f);    // the soft red
-        static readonly Color CTrack = new Color(1f, 1f, 1f, 0.06f);    // empty part of a bar
         static readonly Color CGrid = new Color(1f, 1f, 1f, 0.07f);
         static readonly Color CSoft = new Color(0.60f, 0.62f, 0.64f);
         static readonly Color Ink = new Color(0.85f, 0.85f, 0.85f);
         // Surfaces are light overlays on the window background: stacking black layers made the tabs dark and tiring to read.
         static readonly Color PanelBg = new Color(1f, 1f, 1f, 0.05f);     // tiles, table headers, category rows
-        static readonly Color RowBg = new Color(1f, 1f, 1f, 0.025f);      // every other row
+        // The window's own background follows the UI theme (blue with some themes), so the content gets its own neutral graphite:
+        // the same contrast whatever the theme.
+        static readonly Color WindowBg = new Color(0.115f, 0.12f, 0.125f, 1f);
+        static readonly Color Divider = new Color(1f, 1f, 1f, 0.10f);
         static readonly Color ButtonBg = new Color(0f, 0f, 0f, 0.25f);
         static readonly Color Outline = new Color(1f, 1f, 1f, 0.15f);
         static readonly Color Selected = new Color(1f, 1f, 1f, 0.16f);   // neutral, no blue tint: it clashed with the bar colours
@@ -137,6 +139,31 @@ namespace HSKPerformance
 
         static string F(double v, int d) { return double.IsNaN(v) ? "—" : v.ToString("F" + d, Inv); }
 
+        /// <summary>Counts readable at a glance: 1.79M, 910K, 45.2K, 7 174, 34. The exact value is in the row's tooltip.</summary>
+        static string Count(double v)
+        {
+            if (double.IsNaN(v)) return "—";
+            double a = Math.Abs(v);
+            if (a >= 1e6) return (v / 1e6).ToString("0.##", Inv) + "M";
+            if (a >= 1e5) return (v / 1e3).ToString("0", Inv) + "K";
+            if (a >= 1e4) return (v / 1e3).ToString("0.#", Inv) + "K";
+            return v.ToString("#,0", Inv).Replace(",", " ");
+        }
+
+        /// <summary>A hint cut to one line; the whole text shows when hovered. Returns the height used.</summary>
+        static float HintLine(Rect r, string hint)
+        {
+            var font = Text.Font;
+            Text.Font = GameFont.Tiny;
+            GUI.color = CSoft;
+            var line = new Rect(r.x, r.y, r.width, 20f);
+            Widgets.Label(line, hint.Truncate(r.width - 4f));
+            GUI.color = Ink;
+            Text.Font = font;
+            if (Mouse.IsOver(line)) TooltipHandler.TipRegion(line, hint);
+            return 20f;
+        }
+
         // ------------------------------------------------------------------ state
 
         enum Tab { Overview, Mods, Methods, Defs }
@@ -181,6 +208,7 @@ namespace HSKPerformance
         public override void DoWindowContents(Rect inRect)
         {
             hoverText = null;
+            Widgets.DrawBoxSolid(new Rect(inRect.x - 10f, inRect.y - 10f, inRect.width + 20f, inRect.height + 20f), WindowBg);
             Text.Font = GameFont.Small;
             Text.Anchor = TextAnchor.UpperLeft;
             GUI.color = Ink;
@@ -626,18 +654,14 @@ namespace HSKPerformance
             lx = Legend(lx, y, CGui, "HSKTPS.Viewer.Cat.GUI".Translate());
             lx = Legend(lx, y, CHarmony, "HSKTPS.Viewer.Cat.Harmony".Translate());
             y += 20f;
-            GUI.color = CSoft;
-            string hint = "HSKTPS.Viewer.Mods.Hint".Translate();
-            float hh = Text.CalcHeight(hint, r.width);
-            Widgets.Label(new Rect(r.x, y, r.width, hh), hint);
-            GUI.color = Ink;
-            y += hh + 4f;
+            y += HintLine(new Rect(r.x, y, r.width, 20f), "HSKTPS.Viewer.Mods.Hint".Translate()) + 4f;
+            Text.Font = GameFont.Small;
 
-            const float rowH = 24f, nameW = 270f, numW = 74f;
+            const float rowH = 28f, nameW = 300f, numW = 90f;
             // header
             float barW = r.width - 16f - nameW - numW * 3 - 12f;
             Text.Anchor = TextAnchor.MiddleRight;
-            Widgets.DrawBoxSolid(new Rect(r.x, y, r.width - 16f, 20f), PanelBg);
+            Widgets.DrawBoxSolid(new Rect(r.x, y + 21f, r.width - 16f, 1f), Divider);
             GUI.color = CSoft;
             float hx = r.x + nameW + barW + 8f;
             Widgets.Label(new Rect(hx, y, numW, 20f), "HSKTPS.Viewer.Col.MsS".Translate());
@@ -645,7 +669,7 @@ namespace HSKPerformance
             Widgets.Label(new Rect(hx + numW * 2, y, numW, 20f), "HSKTPS.Viewer.Col.Worst".Translate());
             GUI.color = Ink;
             Text.Anchor = TextAnchor.UpperLeft;
-            y += 20f;
+            y += 24f;
 
             var outR = new Rect(r.x, y, r.width, r.yMax - y);
             var view = new Rect(0f, 0f, r.width - 16f, Math.Max(outR.height, rows.Count * rowH));
@@ -657,12 +681,10 @@ namespace HSKPerformance
             {
                 var m = rows[i];
                 var row = new Rect(0f, i * rowH, view.width, rowH);
-                if (i % 2 == 1) Widgets.DrawBoxSolid(row, RowBg);
                 if (Mouse.IsOver(row)) Widgets.DrawHighlight(row);
                 Text.Anchor = TextAnchor.MiddleLeft;
                 Widgets.Label(new Rect(row.x + 4f, row.y, nameW - 8f, rowH), m.Mod.Truncate(nameW - 8f));
-                var bar = new Rect(row.x + nameW, row.y + 5f, barW, rowH - 10f);
-                Widgets.DrawBoxSolid(bar, CTrack);
+                var bar = new Rect(row.x + nameW, row.y + 8f, barW, rowH - 16f);
                 float bx = bar.x;
                 foreach (var part in new[] { (m.Tick, CTick), (m.Update, CUpdate), (m.Gui, CGui), (m.Harmony, CHarmony) })
                 {
@@ -673,6 +695,7 @@ namespace HSKPerformance
                 }
                 Text.Anchor = TextAnchor.MiddleRight;
                 float nx = bar.xMax + 8f;
+                GUI.color = Color.white;
                 Widgets.Label(new Rect(nx, row.y, numW, rowH), F(m.Total, 2));
                 GUI.color = CSoft;
                 Widgets.Label(new Rect(nx + numW, row.y, numW, rowH), m.Content > 0 ? F(m.Content, 2) : "");
@@ -848,22 +871,17 @@ namespace HSKPerformance
 
                 if (dirty || builtQuery != query) Rebuild();
 
-                Text.Font = GameFont.Tiny;
-                GUI.color = CSoft;
-                string hint = (methods ? "HSKTPS.Viewer.Methods.Hint" : "HSKTPS.Viewer.Defs.Hint").Translate(F(total, 1));
-                float hh = Text.CalcHeight(hint, r.width);
-                Widgets.Label(new Rect(r.x, y, r.width, hh), hint);
-                GUI.color = Ink;
-                y += hh + 4f;
+                y += HintLine(new Rect(r.x, y, r.width, 20f), (methods ? "HSKTPS.Viewer.Methods.Hint" : "HSKTPS.Viewer.Defs.Hint").Translate(F(total, 1))) + 4f;
+                Text.Font = GameFont.Small;
 
                 // columns
-                const float rowH = 22f, barW = 130f, numW = 72f;
+                const float rowH = 26f, barW = 130f, numW = 92f;
                 float nameW = r.width - 16f - barW - numW * 5 - 10f;
                 string[] heads = { "HSKTPS.Viewer.Col.MsS", "HSKTPS.Viewer.Col.Pct", "HSKTPS.Viewer.Col.CallsS", "HSKTPS.Viewer.Col.UsCall", "HSKTPS.Viewer.Col.Worst" };
                 int[] sortOf = { 0, 0, 1, 2, 3 };
                 float hx = r.x + nameW + barW + 10f;
                 Text.Anchor = TextAnchor.MiddleRight;
-                Widgets.DrawBoxSolid(new Rect(r.x, y, r.width - 16f, 20f), PanelBg);
+                Widgets.DrawBoxSolid(new Rect(r.x, y + 21f, r.width - 16f, 1f), Divider);
                 for (int i = 0; i < heads.Length; i++)
                 {
                     var hr = new Rect(hx + i * numW, y, numW, 20f);
@@ -874,7 +892,7 @@ namespace HSKPerformance
                 }
                 GUI.color = Ink;
                 Text.Anchor = TextAnchor.UpperLeft;
-                y += 22f;
+                y += 24f;
 
                 var outR = new Rect(r.x, y, r.width, r.yMax - y);
                 if (visible.Count == 0)
@@ -891,12 +909,11 @@ namespace HSKPerformance
                 {
                     var n = visible[i];
                     var row = new Rect(0f, i * rowH, view.width, rowH);
-                    if (n.Level == 0) Widgets.DrawBoxSolid(row, PanelBg);
-                    else if (i % 2 == 1) Widgets.DrawBoxSolid(row, RowBg);
+                    if (n.Level == 0 && i > 0) Widgets.DrawBoxSolid(new Rect(0f, row.y, view.width, 1f), Divider);   // a thin line between categories
                     if (Mouse.IsOver(row)) Widgets.DrawHighlight(row);
                     float indent = 4f + n.Level * 18f;
                     Text.Anchor = TextAnchor.MiddleLeft;
-                    Text.Font = n.Level == 0 ? GameFont.Small : GameFont.Tiny;
+                    Text.Font = GameFont.Small;
                     if (n.Kids != null)
                     {
                         bool isOpen = IsOpen(n.Key, query.Trim().Length > 0);
@@ -904,24 +921,23 @@ namespace HSKPerformance
                         Widgets.Label(new Rect(indent, row.y, 16f, rowH), isOpen ? "▼" : "▶");
                         GUI.color = Ink;
                     }
-                    if (n.Level == 0) Widgets.DrawBoxSolid(new Rect(0f, row.y + 2f, 3f, rowH - 4f), methods ? CatColor(n.Cat) : CDef);
+                    if (n.Level == 0) Widgets.DrawBoxSolid(new Rect(0f, row.y + 4f, 3f, rowH - 8f), methods ? CatColor(n.Cat) : CDef);
                     string label = n.Label + (n.Kids != null ? "  (" + n.Count + ")" : "");
-                    GUI.color = n.Level == 0 ? Color.white : Ink;
+                    GUI.color = n.Level == 0 ? Color.white : n.Level == 1 ? Ink : new Color(0.80f, 0.80f, 0.80f);
                     Widgets.Label(new Rect(indent + 16f, row.y, nameW - indent - 16f, rowH), label.Truncate(nameW - indent - 18f));
                     GUI.color = Ink;
 
-                    var bar = new Rect(nameW, row.y + 5f, barW, rowH - 10f);
-                    Widgets.DrawBoxSolid(bar, CTrack);
+                    var bar = new Rect(nameW, row.y + 8f, barW, rowH - 16f);
                     float fill = (float)Math.Min(1.0, n.Ms / levelMax[n.Level]);
                     Widgets.DrawBoxSolid(new Rect(bar.x, bar.y, bar.width * fill, bar.height), methods ? CatColor(n.Cat) : CDef);
 
-                    Text.Font = GameFont.Tiny;
                     Text.Anchor = TextAnchor.MiddleRight;
                     float nx = bar.xMax + 10f;
+                    GUI.color = Color.white;
                     Widgets.Label(new Rect(nx, row.y, numW, rowH), F(n.Ms, n.Ms >= 10 ? 1 : 2));
                     GUI.color = CSoft;
                     Widgets.Label(new Rect(nx + numW, row.y, numW, rowH), total > 0 ? F(n.Ms / total * 100, 1) + "%" : "");
-                    Widgets.Label(new Rect(nx + numW * 2, row.y, numW, rowH), F(n.CallsS, 0));
+                    Widgets.Label(new Rect(nx + numW * 2, row.y, numW, rowH), Count(n.CallsS));
                     Widgets.Label(new Rect(nx + numW * 3, row.y, numW, rowH), n.Leaf != null ? F(n.Leaf.Us, 2) : "");
                     Widgets.Label(new Rect(nx + numW * 4, row.y, numW, rowH), F(n.Worst, 2));
                     GUI.color = Ink;
@@ -929,7 +945,7 @@ namespace HSKPerformance
 
                     if (Mouse.IsOver(row))
                     {
-                        if (n.Leaf != null) TooltipHandler.TipRegion(row, LeafTip(n.Leaf));
+                        TooltipHandler.TipRegion(row, n.Leaf != null ? LeafTip(n.Leaf) : GroupTip(n));
                         if (Widgets.ButtonInvisible(row))
                         {
                             if (n.Kids != null)
@@ -949,6 +965,13 @@ namespace HSKPerformance
                 Widgets.EndScrollView();
                 Text.Font = GameFont.Small;
                 if (toggled) dirty = true;
+            }
+
+            string GroupTip(Node n)
+            {
+                return n.Label + "\n\n" + "HSKTPS.Viewer.Col.MsS".Translate() + ": " + F(n.Ms, 3)
+                    + "\n" + "HSKTPS.Viewer.Col.CallsS".Translate() + ": " + F(n.CallsS, 0)
+                    + "\n" + "HSKTPS.Viewer.Col.Worst".Translate() + ": " + F(n.Worst, 3);
             }
 
             string LeafTip(ReportData.Row r)
