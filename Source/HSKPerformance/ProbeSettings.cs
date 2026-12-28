@@ -12,7 +12,7 @@ namespace HSKPerformance
     {
         ProbeConfig cfg;
         Vector2 scroll;
-        bool sRot, sMap, sEff, sMoth, sBadge, sCam, sFps, sLog, sTool, sComfy, sStratum; // what was last applied, to notice a click
+        bool sRot, sMap, sEff, sMoth, sBadge, sCam, sFps, sLog, sTool, sComfy, sStratum, sMend; // what was last applied, to notice a click
 
         public HSKPerformanceMod(ModContentPack content) : base(content) { }
 
@@ -22,14 +22,14 @@ namespace HSKPerformance
         {
             if (cfg != null) return;
             cfg = ProbeConfig.Load();
-            sRot = cfg.FixRotStorage; sMap = cfg.FixFarMap; sEff = cfg.FixPawnEffects; sMoth = cfg.FixMothballHediffs; sBadge = cfg.MarkerBadges; sCam = cfg.FixCameraCache; sFps = cfg.ShowFpsTps; sLog = cfg.LogVerbose; sTool = cfg.FixSurvivalToolCache; sComfy = cfg.FixStatCache; sStratum = cfg.FixStratumRoofDirty;
+            sRot = cfg.FixRotStorage; sMap = cfg.FixFarMap; sEff = cfg.FixPawnEffects; sMoth = cfg.FixMothballHediffs; sBadge = cfg.MarkerBadges; sCam = cfg.FixCameraCache; sFps = cfg.ShowFpsTps; sLog = cfg.LogVerbose; sTool = cfg.FixSurvivalToolCache; sComfy = cfg.FixStatCache; sStratum = cfg.FixStratumRoofDirty; sMend = cfg.FixMendingBillPause;
         }
 
         public override void DoSettingsWindowContents(Rect inRect)
         {
             Ensure();
             MultiplayerPolicy.Apply(cfg);
-            var view = new Rect(0f, 0f, inRect.width - 20f, MultiplayerPolicy.Active ? 830f : 740f);
+            var view = new Rect(0f, 0f, inRect.width - 20f, MultiplayerPolicy.Active ? 880f : 790f);
             Widgets.BeginScrollView(inRect, ref scroll, view);
             var l = new Listing_Standard();
             l.Begin(view);
@@ -77,7 +77,7 @@ namespace HSKPerformance
             GUI.enabled = wasEnabled;
 
             // Temporary fixes: each one is tied to one exact version of another mod and stops working by itself when that mod is updated.
-            // Rendering only, so they stay available in Multiplayer.
+            // The Stratum one is rendering only and stays available in Multiplayer; the Mending one changes job choice and is locked there.
             l.Gap(14f);
             l.Label("HSKTPS.Temporary.Header".Translate());
             l.Gap(4f);
@@ -91,10 +91,21 @@ namespace HSKPerformance
                 GUI.enabled = wasEnabled;
                 l.Label("HSKTPS.StratumRoof.Unavailable".Translate(StratumRoofFix.NotInstalledReason ?? ""));
             }
-
-            if (cfg.FixRotStorage != sRot || cfg.FixFarMap != sMap || cfg.FixPawnEffects != sEff || cfg.FixMothballHediffs != sMoth || cfg.MarkerBadges != sBadge || cfg.FixCameraCache != sCam || cfg.ShowFpsTps != sFps || cfg.LogVerbose != sLog || cfg.FixSurvivalToolCache != sTool || cfg.FixStatCache != sComfy || cfg.FixStratumRoofDirty != sStratum)
+            GUI.enabled = wasEnabled && !MultiplayerPolicy.Active && MendingBillFix.Installed;
+            if (MendingBillFix.Installed)
+                l.CheckboxLabeled("HSKTPS.MendingPause.Label".Translate(), ref cfg.FixMendingBillPause, "HSKTPS.MendingPause.Desc".Translate());
+            else
             {
-                sRot = cfg.FixRotStorage; sMap = cfg.FixFarMap; sEff = cfg.FixPawnEffects; sMoth = cfg.FixMothballHediffs; sBadge = cfg.MarkerBadges; sCam = cfg.FixCameraCache; sFps = cfg.ShowFpsTps; sLog = cfg.LogVerbose; sTool = cfg.FixSurvivalToolCache; sComfy = cfg.FixStatCache; sStratum = cfg.FixStratumRoofDirty;
+                bool off = false;
+                l.CheckboxLabeled("HSKTPS.MendingPause.Label".Translate(), ref off, "HSKTPS.MendingPause.Desc".Translate());
+            }
+            GUI.enabled = wasEnabled;
+            if (!MendingBillFix.Installed)
+                l.Label("HSKTPS.StratumRoof.Unavailable".Translate(MendingBillFix.NotInstalledReason ?? ""));
+
+            if (cfg.FixRotStorage != sRot || cfg.FixFarMap != sMap || cfg.FixPawnEffects != sEff || cfg.FixMothballHediffs != sMoth || cfg.MarkerBadges != sBadge || cfg.FixCameraCache != sCam || cfg.ShowFpsTps != sFps || cfg.LogVerbose != sLog || cfg.FixSurvivalToolCache != sTool || cfg.FixStatCache != sComfy || cfg.FixStratumRoofDirty != sStratum || cfg.FixMendingBillPause != sMend)
+            {
+                sRot = cfg.FixRotStorage; sMap = cfg.FixFarMap; sEff = cfg.FixPawnEffects; sMoth = cfg.FixMothballHediffs; sBadge = cfg.MarkerBadges; sCam = cfg.FixCameraCache; sFps = cfg.ShowFpsTps; sLog = cfg.LogVerbose; sTool = cfg.FixSurvivalToolCache; sComfy = cfg.FixStatCache; sStratum = cfg.FixStratumRoofDirty; sMend = cfg.FixMendingBillPause;
                 cfg.Save();
                 PerfFixes.Reload(cfg);
             }

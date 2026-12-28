@@ -120,4 +120,6 @@
   <HSKTPS.StratumRoof.Label>Stratum: no roof building redraw every frame</HSKTPS.StratumRoof.Label>
   <HSKTPS.StratumRoof.Desc>While exactly one of the two toggles is on - the roof overlay or "show roof buildings" - Stratum walks every thing of the map and rebuilds the roof building meshes on every frame (~1 ms per frame in a large colony, about +1.5% TPS). On a real toggle Stratum redraws them anyway, now one frame later. Rendering only, the game is not affected. Works only with the Stratum build it was checked against.</HSKTPS.StratumRoof.Desc>
   <HSKTPS.StratumRoof.Unavailable>  Unavailable: {0}</HSKTPS.StratumRoof.Unavailable>
+  <HSKTPS.MendingPause.Label>Mend and recycle: pause after a failed search</HSKTPS.MendingPause.Label>
+  <HSKTPS.MendingPause.Desc>MendAndRecycle searches the whole map for something to mend or recycle on every work scan of every crafter, even when there is nothing to do: it lacks the pause that ordinary bills have. The fix adds the vanilla pause: after a failed search the bill is not checked for 500-600 ticks (~9 s). As with ordinary bills, the pause is per bill: if a low-skill pawn could not take an item, a skilled one takes it up to ~9 s later. Not available in Multiplayer. Works only with the Mending.dll build it was checked against.</HSKTPS.MendingPause.Desc>
 </LanguageData>

@@ -1,10 +1,8 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
-using System.Security.Cryptography;
 using HarmonyLib;
 using Verse;
 
@@ -50,14 +48,8 @@ namespace HSKPerformance
                 var buildings = AccessTools.TypeByName("SolarWeb.Stratum.Utilities.RoofBuildings");
                 if (patchType == null || buildings == null) { Fail("Stratum not loaded"); return; }
 
-                string path = FindDll(patchType.Assembly);
-                if (path == null) { Fail(FileName + " not found in the Stratum mod folders"); return; }
-                string sha = Sha256(path);
-                if (!string.Equals(sha, KnownSha256, StringComparison.OrdinalIgnoreCase))
-                {
-                    Fail("Stratum DLL differs from the checked one (sha256 " + sha.Substring(0, 12) + "…, expected " + KnownSha256.Substring(0, 12) + "…; Stratum updated?)");
-                    return;
-                }
+                string mismatch = PinnedDll.Mismatch(patchType, FileName, KnownSha256);
+                if (mismatch != null) { Fail(mismatch); return; }
 
                 original = AccessTools.Method(buildings, "DirtyAllRoofBuildingCells", new[] { typeof(Map) });
                 var target = AccessTools.Method(patchType, "DoMapControls_Postfix");
@@ -80,26 +72,6 @@ namespace HSKPerformance
         {
             NotInstalledReason = why;
             PerfFixes.Status.Add("stratum roof redraw fix: NOT patched, " + why);
-        }
-
-        static string FindDll(Assembly asm)
-        {
-            foreach (var mod in LoadedModManager.RunningModsListForReading)
-            {
-                if (mod.assemblies == null || !mod.assemblies.loadedAssemblies.Contains(asm)) continue;
-                // the same file list the game loads the assemblies from, so the hash is of the DLL that is actually running
-                var files = ModContentPack.GetAllFilesForModPreserveOrder(mod, "Assemblies/", e => e.ToLower() == ".dll");
-                var hit = files.Select(t => t.Item2).LastOrDefault(f => string.Equals(f.Name, FileName, StringComparison.OrdinalIgnoreCase));
-                return hit?.FullName;
-            }
-            return null;
-        }
-
-        static string Sha256(string path)
-        {
-            using (var sha = SHA256.Create())
-            using (var s = File.OpenRead(path))
-                return BitConverter.ToString(sha.ComputeHash(s)).Replace("-", "").ToLowerInvariant();
         }
 
         static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> code)
