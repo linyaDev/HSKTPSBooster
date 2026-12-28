@@ -31,6 +31,7 @@ namespace HSKPerformance
             if (MarkerColors.Installed) s = (s.Length > 0 ? s + "   |   " : "") + MarkerColors.Live();
             if (SurvivalToolCacheFix.Installed) s = (s.Length > 0 ? s + "   |   " : "") + SurvivalToolCacheFix.Live();
             if (StatCacheFix.Installed) s = (s.Length > 0 ? s + "   |   " : "") + StatCacheFix.Live();
+            if (StratumRoofFix.Installed) s = (s.Length > 0 ? s + "   |   " : "") + StratumRoofFix.Live();
             return s;
         }
 
@@ -50,6 +51,7 @@ namespace HSKPerformance
             MarkerColors.CacheEnabled = cfg.FixCameraCache;
             SurvivalToolCacheFix.Enabled = cfg.FixSurvivalToolCache && SurvivalToolCacheFix.Installed;
             StatCacheFix.Enabled = cfg.FixStatCache && StatCacheFix.Installed;
+            StratumRoofFix.Enabled = cfg.FixStratumRoofDirty && StratumRoofFix.Installed;
             FpsTpsCounter.Enabled = cfg.ShowFpsTps;
             MarkerColors.SetColors(cfg.MarkerColonist, cfg.MarkerPredator, cfg.MarkerGuest, cfg.MarkerPrisoner, cfg.MarkerSlave, cfg.MarkerDrone);
             MarkerColors.SetDronePrefixes(cfg.MarkerDronePrefixes);
@@ -77,6 +79,7 @@ namespace HSKPerformance
                 MarkerColors.Apply(harmony, cfg);
                 SurvivalToolCacheFix.Apply(harmony, cfg);
                 StatCacheFix.Apply(harmony, cfg);
+                StratumRoofFix.Apply(harmony, cfg);
                 if (cfg.FixMothballHediffs) MothballHediffFix.Apply(cfg);
                 else Status.Add("mothball hediff fix: off (settings / config.txt)");
                 FpsTpsCounter.Enabled = cfg.ShowFpsTps;

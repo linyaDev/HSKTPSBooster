@@ -115,4 +115,9 @@
   <HSKTPS.Viewer.Empty>В этом отчёте нет таких данных.</HSKTPS.Viewer.Empty>
   <HSKTPS.Viewer.NothingFound>Ничего не найдено.</HSKTPS.Viewer.NothingFound>
   <HSKTPS.Viewer.LeafTip>Мод: {0}\nГруппа хуков: {1}\n{2} мс/с, {3} вызовов/с, {4} мкс за вызов, худший вызов {5} мс\n\nКлик - скопировать имя.</HSKTPS.Viewer.LeafTip>
+
+  <HSKTPS.Temporary.Header>Временные (только для текущей версии другого мода; после его обновления отключаются сами)</HSKTPS.Temporary.Header>
+  <HSKTPS.StratumRoof.Label>Stratum: без перерисовки построек на крыше каждый кадр</HSKTPS.StratumRoof.Label>
+  <HSKTPS.StratumRoof.Desc>Когда включён ровно один из двух переключателей - слой крыш или «показывать постройки на крыше», Stratum каждый кадр обходит все вещи карты и заново строит сетку построек на крыше (~1 мс за кадр на большой колонии, около +1.5% TPS). При настоящем переключении эту перерисовку и так делает сам Stratum, теперь на кадр позже. Только отрисовка, на игру не влияет. Работает лишь с той сборкой Stratum, с которой проверено.</HSKTPS.StratumRoof.Desc>
+  <HSKTPS.StratumRoof.Unavailable>  Недоступно: {0}</HSKTPS.StratumRoof.Unavailable>
 </LanguageData>

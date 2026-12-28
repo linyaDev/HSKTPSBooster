@@ -12,7 +12,7 @@ namespace HSKPerformance
     {
         ProbeConfig cfg;
         Vector2 scroll;
-        bool sRot, sMap, sEff, sMoth, sBadge, sCam, sFps, sLog, sTool, sComfy; // what was last applied, to notice a click
+        bool sRot, sMap, sEff, sMoth, sBadge, sCam, sFps, sLog, sTool, sComfy, sStratum; // what was last applied, to notice a click
 
         public HSKPerformanceMod(ModContentPack content) : base(content) { }
 
@@ -22,14 +22,14 @@ namespace HSKPerformance
         {
             if (cfg != null) return;
             cfg = ProbeConfig.Load();
-            sRot = cfg.FixRotStorage; sMap = cfg.FixFarMap; sEff = cfg.FixPawnEffects; sMoth = cfg.FixMothballHediffs; sBadge = cfg.MarkerBadges; sCam = cfg.FixCameraCache; sFps = cfg.ShowFpsTps; sLog = cfg.LogVerbose; sTool = cfg.FixSurvivalToolCache; sComfy = cfg.FixStatCache;
+            sRot = cfg.FixRotStorage; sMap = cfg.FixFarMap; sEff = cfg.FixPawnEffects; sMoth = cfg.FixMothballHediffs; sBadge = cfg.MarkerBadges; sCam = cfg.FixCameraCache; sFps = cfg.ShowFpsTps; sLog = cfg.LogVerbose; sTool = cfg.FixSurvivalToolCache; sComfy = cfg.FixStatCache; sStratum = cfg.FixStratumRoofDirty;
         }
 
         public override void DoSettingsWindowContents(Rect inRect)
         {
             Ensure();
             MultiplayerPolicy.Apply(cfg);
-            var view = new Rect(0f, 0f, inRect.width - 20f, MultiplayerPolicy.Active ? 720f : 630f);
+            var view = new Rect(0f, 0f, inRect.width - 20f, MultiplayerPolicy.Active ? 830f : 740f);
             Widgets.BeginScrollView(inRect, ref scroll, view);
             var l = new Listing_Standard();
             l.Begin(view);
@@ -76,9 +76,25 @@ namespace HSKPerformance
             l.CheckboxLabeled("HSKTPS.StatCache.Label".Translate(), ref cfg.FixStatCache, "HSKTPS.StatCache.Desc".Translate());
             GUI.enabled = wasEnabled;
 
-            if (cfg.FixRotStorage != sRot || cfg.FixFarMap != sMap || cfg.FixPawnEffects != sEff || cfg.FixMothballHediffs != sMoth || cfg.MarkerBadges != sBadge || cfg.FixCameraCache != sCam || cfg.ShowFpsTps != sFps || cfg.LogVerbose != sLog || cfg.FixSurvivalToolCache != sTool || cfg.FixStatCache != sComfy)
+            // Temporary fixes: each one is tied to one exact version of another mod and stops working by itself when that mod is updated.
+            // Rendering only, so they stay available in Multiplayer.
+            l.Gap(14f);
+            l.Label("HSKTPS.Temporary.Header".Translate());
+            l.Gap(4f);
+            if (StratumRoofFix.Installed)
+                l.CheckboxLabeled("HSKTPS.StratumRoof.Label".Translate(), ref cfg.FixStratumRoofDirty, "HSKTPS.StratumRoof.Desc".Translate());
+            else
             {
-                sRot = cfg.FixRotStorage; sMap = cfg.FixFarMap; sEff = cfg.FixPawnEffects; sMoth = cfg.FixMothballHediffs; sBadge = cfg.MarkerBadges; sCam = cfg.FixCameraCache; sFps = cfg.ShowFpsTps; sLog = cfg.LogVerbose; sTool = cfg.FixSurvivalToolCache; sComfy = cfg.FixStatCache;
+                GUI.enabled = false;
+                bool off = false;
+                l.CheckboxLabeled("HSKTPS.StratumRoof.Label".Translate(), ref off, "HSKTPS.StratumRoof.Desc".Translate());
+                GUI.enabled = wasEnabled;
+                l.Label("HSKTPS.StratumRoof.Unavailable".Translate(StratumRoofFix.NotInstalledReason ?? ""));
+            }
+
+            if (cfg.FixRotStorage != sRot || cfg.FixFarMap != sMap || cfg.FixPawnEffects != sEff || cfg.FixMothballHediffs != sMoth || cfg.MarkerBadges != sBadge || cfg.FixCameraCache != sCam || cfg.ShowFpsTps != sFps || cfg.LogVerbose != sLog || cfg.FixSurvivalToolCache != sTool || cfg.FixStatCache != sComfy || cfg.FixStratumRoofDirty != sStratum)
+            {
+                sRot = cfg.FixRotStorage; sMap = cfg.FixFarMap; sEff = cfg.FixPawnEffects; sMoth = cfg.FixMothballHediffs; sBadge = cfg.MarkerBadges; sCam = cfg.FixCameraCache; sFps = cfg.ShowFpsTps; sLog = cfg.LogVerbose; sTool = cfg.FixSurvivalToolCache; sComfy = cfg.FixStatCache; sStratum = cfg.FixStratumRoofDirty;
                 cfg.Save();
                 PerfFixes.Reload(cfg);
             }
