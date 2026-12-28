@@ -77,14 +77,16 @@ namespace HSKPerformance
         static readonly Color CWarn = new Color(0.88f, 0.74f, 0.42f);
         static readonly Color CBad = new Color(0.90f, 0.58f, 0.40f);
         static readonly Color CAwful = new Color(0.90f, 0.46f, 0.42f);    // the soft red
-        static readonly Color CTrack = new Color(0f, 0f, 0f, 0.30f);
+        static readonly Color CTrack = new Color(1f, 1f, 1f, 0.06f);    // empty part of a bar
         static readonly Color CGrid = new Color(1f, 1f, 1f, 0.07f);
         static readonly Color CSoft = new Color(0.60f, 0.62f, 0.64f);
         static readonly Color Ink = new Color(0.85f, 0.85f, 0.85f);
-        static readonly Color PanelBg = new Color(0f, 0f, 0f, 0.35f);
-        static readonly Color RowBg = new Color(0f, 0f, 0f, 0.18f);
+        // Surfaces are light overlays on the window background: stacking black layers made the tabs dark and tiring to read.
+        static readonly Color PanelBg = new Color(1f, 1f, 1f, 0.05f);     // tiles, table headers, category rows
+        static readonly Color RowBg = new Color(1f, 1f, 1f, 0.025f);      // every other row
+        static readonly Color ButtonBg = new Color(0f, 0f, 0f, 0.25f);
         static readonly Color Outline = new Color(1f, 1f, 1f, 0.15f);
-        static readonly Color Selected = new Color(0.3f, 0.3f, 0.4f, 0.8f);
+        static readonly Color Selected = new Color(1f, 1f, 1f, 0.16f);   // neutral, no blue tint: it clashed with the bar colours
         static readonly Color HoverBg = new Color(1f, 1f, 1f, 0.06f);
 
         static void Panel(Rect r, Color bg)
@@ -96,10 +98,10 @@ namespace HSKPerformance
             GUI.color = c;
         }
 
-        /// <summary>A flat button in the Wealth Delta style: dark box, faint outline, lighter when hovered, blue-gray when selected.</summary>
+        /// <summary>A flat button: dark box, faint outline, lighter when hovered, light gray when selected.</summary>
         static bool Btn(Rect r, string label, bool selected = false)
         {
-            Panel(r, selected ? Selected : PanelBg);
+            Panel(r, selected ? Selected : ButtonBg);
             if (!selected && Mouse.IsOver(r)) Widgets.DrawBoxSolid(r, HoverBg);
             var anchor = Text.Anchor;
             Text.Anchor = TextAnchor.MiddleCenter;
@@ -216,7 +218,7 @@ namespace HSKPerformance
                     }
                 y += 34f;
                 var body = new Rect(inRect.x, y, inRect.width, inRect.yMax - y);
-                Panel(body, new Color(0f, 0f, 0f, 0.2f));
+                Panel(body, new Color(0f, 0f, 0f, 0f));
                 body = body.ContractedBy(10f);
 
                 switch (tab)
@@ -426,7 +428,7 @@ namespace HSKPerformance
             Text.Font = GameFont.Small;
             Widgets.Label(new Rect(r.x, r.y, r.width, 24f), title);
             var plot = new Rect(r.x + 44f, r.y + 26f, r.width - 48f, r.height - 26f - 16f);
-            Panel(plot, new Color(0f, 0f, 0f, 0.25f));
+            Panel(plot, new Color(1f, 1f, 1f, 0.03f));
             double step = Nice(Math.Max(1e-6, maxY) / 4.0);
             top = Math.Max(step, Math.Ceiling(maxY / step) * step);
             Text.Font = GameFont.Tiny;
@@ -655,7 +657,7 @@ namespace HSKPerformance
             {
                 var m = rows[i];
                 var row = new Rect(0f, i * rowH, view.width, rowH);
-                Widgets.DrawBoxSolid(row.ContractedBy(0f, 1f), RowBg);
+                if (i % 2 == 1) Widgets.DrawBoxSolid(row, RowBg);
                 if (Mouse.IsOver(row)) Widgets.DrawHighlight(row);
                 Text.Anchor = TextAnchor.MiddleLeft;
                 Widgets.Label(new Rect(row.x + 4f, row.y, nameW - 8f, rowH), m.Mod.Truncate(nameW - 8f));
@@ -730,6 +732,8 @@ namespace HSKPerformance
             readonly bool methods;
             List<ReportData.Row> rows = new List<ReportData.Row>();
             readonly HashSet<string> open = new HashSet<string>();
+            // While searching everything starts expanded; these are the groups collapsed by hand during this search.
+            readonly HashSet<string> closedInSearch = new HashSet<string>();
             readonly List<Node> visible = new List<Node>();
             readonly double[] levelMax = new double[3];
             string query = "", builtQuery;
@@ -757,6 +761,7 @@ namespace HSKPerformance
             void Rebuild()
             {
                 dirty = false;
+                if (builtQuery != query) closedInSearch.Clear();
                 builtQuery = query;
                 string q = query.Trim();
                 bool filtering = q.Length > 0;
@@ -792,11 +797,13 @@ namespace HSKPerformance
                 foreach (var c in roots) Walk(c, filtering);
             }
 
+            bool IsOpen(string key, bool filtering) { return filtering ? !closedInSearch.Contains(key) : open.Contains(key); }
+
             void Walk(Node n, bool forceOpen)
             {
                 visible.Add(n);
                 if (n.Ms > levelMax[n.Level]) levelMax[n.Level] = n.Ms;
-                if (n.Kids == null || !(forceOpen || open.Contains(n.Key))) return;
+                if (n.Kids == null || !IsOpen(n.Key, forceOpen)) return;
                 foreach (var k in n.Kids) Walk(k, forceOpen);
             }
 
@@ -827,9 +834,15 @@ namespace HSKPerformance
                 if (Btn(new Rect(bx, y, 120f, 28f), "HSKTPS.Viewer.ExpandAll".Translate()))
                 {
                     foreach (var row in rows) { open.Add(row.Cat); open.Add(row.Cat + "\u0001" + row.Mod); }
+                    closedInSearch.Clear();
                     dirty = true;
                 }
-                if (Btn(new Rect(bx + 126f, y, 120f, 28f), "HSKTPS.Viewer.CollapseAll".Translate())) { open.Clear(); dirty = true; }
+                if (Btn(new Rect(bx + 126f, y, 120f, 28f), "HSKTPS.Viewer.CollapseAll".Translate()))
+                {
+                    open.Clear();
+                    foreach (var row in rows) { closedInSearch.Add(row.Cat); closedInSearch.Add(row.Cat + "\u0001" + row.Mod); }
+                    dirty = true;
+                }
                 if (query.Length > 0 && Btn(new Rect(bx + 252f, y, 90f, 28f), "HSKTPS.Viewer.ClearSearch".Translate())) { query = ""; dirty = true; }
                 y += 32f;
 
@@ -878,14 +891,15 @@ namespace HSKPerformance
                 {
                     var n = visible[i];
                     var row = new Rect(0f, i * rowH, view.width, rowH);
-                    Widgets.DrawBoxSolid(row.ContractedBy(0f, 1f), n.Level == 0 ? PanelBg : RowBg);
+                    if (n.Level == 0) Widgets.DrawBoxSolid(row, PanelBg);
+                    else if (i % 2 == 1) Widgets.DrawBoxSolid(row, RowBg);
                     if (Mouse.IsOver(row)) Widgets.DrawHighlight(row);
                     float indent = 4f + n.Level * 18f;
                     Text.Anchor = TextAnchor.MiddleLeft;
                     Text.Font = n.Level == 0 ? GameFont.Small : GameFont.Tiny;
                     if (n.Kids != null)
                     {
-                        bool isOpen = query.Trim().Length > 0 || open.Contains(n.Key);
+                        bool isOpen = IsOpen(n.Key, query.Trim().Length > 0);
                         GUI.color = CSoft;
                         Widgets.Label(new Rect(indent, row.y, 16f, rowH), isOpen ? "▼" : "▶");
                         GUI.color = Ink;
@@ -920,7 +934,9 @@ namespace HSKPerformance
                         {
                             if (n.Kids != null)
                             {
-                                if (query.Trim().Length == 0) { if (!open.Remove(n.Key)) open.Add(n.Key); toggled = true; }
+                                var set = query.Trim().Length > 0 ? closedInSearch : open;
+                                if (!set.Remove(n.Key)) set.Add(n.Key);
+                                toggled = true;
                             }
                             else
                             {
