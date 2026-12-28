@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LanguageData>
 
-  <HSKTPS.Fixes.Header>Fixes (applied instantly, no restart needed)</HSKTPS.Fixes.Header>
   <HSKTPS.Experimental.Header>I want more TPS and I'm willing to take a little risk. AT ANY COST — BUT FOR FREE</HSKTPS.Experimental.Header>
   <HSKTPS.Recording.Note>Performance capture: Ctrl+F9, report viewer: Ctrl+F11. Other settings (capture length, map colours, speed thresholds) are in config.txt: {0}</HSKTPS.Recording.Note>
 
@@ -122,4 +121,23 @@
   <HSKTPS.StratumRoof.Unavailable>  Unavailable: {0}</HSKTPS.StratumRoof.Unavailable>
   <HSKTPS.MendingPause.Label>Mend and recycle: pause after a failed search</HSKTPS.MendingPause.Label>
   <HSKTPS.MendingPause.Desc>MendAndRecycle searches the whole map for something to mend or recycle on every work scan of every crafter, even when there is nothing to do: it lacks the pause that ordinary bills have. The fix adds the vanilla pause: after a failed search the bill is not checked for 500-600 ticks (~9 s). As with ordinary bills, the pause is per bill: if a low-skill pawn could not take an item, a skilled one takes it up to ~9 s later. Not available in Multiplayer. Works only with the Mending.dll build it was checked against.</HSKTPS.MendingPause.Desc>
+
+  <HSKTPS.Topic.All>All settings</HSKTPS.Topic.All>
+  <HSKTPS.Topic.All.Desc>Hover over any setting to see its description here. Everything applies instantly, no restart needed. Other settings (capture length, map colours, speed thresholds) are in config.txt.</HSKTPS.Topic.All.Desc>
+  <HSKTPS.Topic.Fixes>Fixes</HSKTPS.Topic.Fixes>
+  <HSKTPS.Topic.Fixes.Desc>Proven fixes for HSK lag. They change nothing in the game but its speed; on by default.</HSKTPS.Topic.Fixes.Desc>
+  <HSKTPS.Topic.FarMap>Interactive map</HSKTPS.Topic.FarMap>
+  <HSKTPS.Topic.FarMap.Desc>A simplified map when zoomed far out: walls, mountains and water on one background, pawns as coloured Camera+ markers. Greatly reduces the load when zoomed out. Off by default.</HSKTPS.Topic.FarMap.Desc>
+  <HSKTPS.Topic.Risky>Risky</HSKTPS.Topic.Risky>
+  <HSKTPS.Topic.Risky.Desc>More TPS, but the game behaves slightly differently: some values update with a delay. Read the description of each. Off by default.</HSKTPS.Topic.Risky.Desc>
+  <HSKTPS.Topic.Temporary>Temporary</HSKTPS.Topic.Temporary>
+  <HSKTPS.Topic.Temporary.Desc>Fixes for other mods, checked against one build of each. When that mod is updated, the fix becomes unavailable by itself until it is checked again. Off by default.</HSKTPS.Topic.Temporary.Desc>
+  <HSKTPS.Topic.Interface>Counter and log</HSKTPS.Topic.Interface>
+  <HSKTPS.Topic.Interface.Desc>The FPS and TPS counter on screen and how much goes to the console.</HSKTPS.Topic.Interface.Desc>
+  <HSKTPS.Topic.Reports>Capture and reports</HSKTPS.Topic.Reports>
+  <HSKTPS.Topic.Reports.Desc>Ctrl+F9 starts and stops a performance capture, Ctrl+F11 opens the report viewer: frame and tick charts, cost per mod, method and def trees.</HSKTPS.Topic.Reports.Desc>
+  <HSKTPS.Settings.Reset>Reset settings</HSKTPS.Settings.Reset>
+  <HSKTPS.Settings.Reset.Desc>Returns every switch of this window and the interactive map threshold to the defaults. Colours, lists and the rest of config.txt are left as they are.</HSKTPS.Settings.Reset.Desc>
+  <HSKTPS.Settings.ResetConfirm>Return every HSK TPS Booster switch to its default?</HSKTPS.Settings.ResetConfirm>
+  <HSKTPS.Settings.LockedInMultiplayer>Not available in Multiplayer: it changes which job is picked, and every player must pick the same.</HSKTPS.Settings.LockedInMultiplayer>
 </LanguageData>

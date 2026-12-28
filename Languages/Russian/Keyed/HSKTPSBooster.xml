@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LanguageData>
 
-  <HSKTPS.Fixes.Header>Исправления (действуют сразу, перезапуск не нужен)</HSKTPS.Fixes.Header>
   <HSKTPS.Experimental.Header>Я хочу больше ТПС и готов немного рискнуть. ЛЮБОЙ ЦЕНОЙ, НО БЕСПЛАТНО</HSKTPS.Experimental.Header>
   <HSKTPS.Recording.Note>Запись производительности: Ctrl+F9, просмотр отчётов: Ctrl+F11. Остальные параметры (длительность записи, цвета карты, пороги скорости) в config.txt: {0}</HSKTPS.Recording.Note>
 
@@ -122,4 +121,23 @@
   <HSKTPS.StratumRoof.Unavailable>  Недоступно: {0}</HSKTPS.StratumRoof.Unavailable>
   <HSKTPS.MendingPause.Label>Починка и переработка: пауза после неудачного поиска</HSKTPS.MendingPause.Label>
   <HSKTPS.MendingPause.Desc>MendAndRecycle ищет вещь для починки или переработки по всей карте при каждом поиске работы каждым ремесленником, даже если чинить нечего: у него нет паузы, которая есть у обычных заказов. Фикс добавляет обычную паузу: после неудачного поиска заказ не проверяется 500-600 тиков (~9 с). Как и у обычных заказов, пауза общая на заказ: если вещь не смог взять пешка с низким навыком, умелая возьмёт её на ~9 с позже. В Multiplayer недоступно. Работает лишь с той сборкой Mending.dll, с которой проверено.</HSKTPS.MendingPause.Desc>
+
+  <HSKTPS.Topic.All>Все настройки</HSKTPS.Topic.All>
+  <HSKTPS.Topic.All.Desc>Наведите курсор на любую настройку, и здесь появится её описание. Всё действует сразу, перезапуск не нужен. Остальные параметры (длительность записи, цвета карты, пороги скорости) лежат в config.txt.</HSKTPS.Topic.All.Desc>
+  <HSKTPS.Topic.Fixes>Исправления</HSKTPS.Topic.Fixes>
+  <HSKTPS.Topic.Fixes.Desc>Проверенные исправления лагов HSK. Ничего не меняют в игре, кроме скорости; включены по умолчанию.</HSKTPS.Topic.Fixes.Desc>
+  <HSKTPS.Topic.FarMap>Интерактивная карта</HSKTPS.Topic.FarMap>
+  <HSKTPS.Topic.FarMap.Desc>Упрощённая карта при сильном отдалении: стены, горы и вода одним фоном, пешки - цветными маркерами Camera+. Сильно снижает нагрузку при отдалении. По умолчанию выключена.</HSKTPS.Topic.FarMap.Desc>
+  <HSKTPS.Topic.Risky>Рискованные</HSKTPS.Topic.Risky>
+  <HSKTPS.Topic.Risky.Desc>Дают больше TPS, но слегка меняют поведение игры: значения могут обновляться с задержкой. Прочитайте описание каждого. По умолчанию выключены.</HSKTPS.Topic.Risky.Desc>
+  <HSKTPS.Topic.Temporary>Временные</HSKTPS.Topic.Temporary>
+  <HSKTPS.Topic.Temporary.Desc>Исправления чужих модов, проверенные на одной их сборке. Когда мод обновится, исправление само станет недоступным, пока его не проверят заново. По умолчанию выключены.</HSKTPS.Topic.Temporary.Desc>
+  <HSKTPS.Topic.Interface>Счётчик и лог</HSKTPS.Topic.Interface>
+  <HSKTPS.Topic.Interface.Desc>Счётчик FPS и TPS на экране и подробность сообщений в консоли.</HSKTPS.Topic.Interface.Desc>
+  <HSKTPS.Topic.Reports>Запись и отчёты</HSKTPS.Topic.Reports>
+  <HSKTPS.Topic.Reports.Desc>Ctrl+F9 начинает и останавливает запись производительности, Ctrl+F11 открывает просмотр отчётов: графики кадров и тиков, нагрузка по модам, деревья методов и дефов.</HSKTPS.Topic.Reports.Desc>
+  <HSKTPS.Settings.Reset>Сбросить настройки</HSKTPS.Settings.Reset>
+  <HSKTPS.Settings.Reset.Desc>Возвращает все переключатели этого окна и порог интерактивной карты к значениям по умолчанию. Цвета, списки и прочее из config.txt не трогает.</HSKTPS.Settings.Reset.Desc>
+  <HSKTPS.Settings.ResetConfirm>Вернуть все переключатели HSK TPS Booster к значениям по умолчанию?</HSKTPS.Settings.ResetConfirm>
+  <HSKTPS.Settings.LockedInMultiplayer>Недоступно в Multiplayer: меняет выбор работы, а у всех игроков он должен совпадать.</HSKTPS.Settings.LockedInMultiplayer>
 </LanguageData>
